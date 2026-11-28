@@ -78,7 +78,7 @@ int main(int argc,char** argv) {
       moveit_msgs::msg::CollisionObject obj;
       obj.header.frame_id=base; obj.id=id;
       shape_msgs::msg::SolidPrimitive box;
-      box.type=shape_msgs::msg::SolidPrimitive::BOX; box.dimensions=size;
+      box.type=shape_msgs::msg::SolidPrimitive::BOX; box.dimensions={size[0],size[1],size[2]};
       geometry_msgs::msg::Pose pose;
       pose.orientation.w=1.0;
       pose.position.x=center.x()+offset; pose.position.y=center.y(); pose.position.z=center.z();

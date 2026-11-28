@@ -1,7 +1,7 @@
-"""Simulation-only Franka FR3 Gazebo + optional RViz, without demo motions.
+"""Simulation-only FR3 Gazebo with optional RViz and automatic arm controller.
 
-Uses Franka's existing simulation Xacro and gz_ros2_control configuration.
-Never starts a motion/effort controller. No real robot connection.
+Starts the joint state broadcaster, then the position trajectory controller.
+Does not send a motion goal. No real robot connection.
 """
 import os
 
@@ -11,6 +11,7 @@ from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
     IncludeLaunchDescription,
+    LogInfo,
     OpaqueFunction,
     RegisterEventHandler,
     SetEnvironmentVariable,
@@ -32,7 +33,7 @@ def _robot_description_nodes(context):
         xacro_path,
         mappings={
             "robot_type": "fr3",
-            "hand": "false",
+            "hand": "true",
             "ee_id": "franka_hand",
             "gazebo_effort": "true",
         },
@@ -43,9 +44,7 @@ def _robot_description_nodes(context):
             executable="robot_state_publisher",
             name="robot_state_publisher",
             output="screen",
-            parameters=[
-                {"robot_description": doc.toxml(), "use_sim_time": True}
-            ],
+            parameters=[{"robot_description": doc.toxml(), "use_sim_time": True}],
         )
     ]
 
@@ -60,13 +59,13 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(gz_launch),
         launch_arguments={"gz_args": LaunchConfiguration("gz_args")}.items(),
     )
+
     spawn = Node(
         package="ros_gz_sim",
         executable="create",
         arguments=["-topic", "/robot_description"],
         output="screen",
     )
-    # Avoid loading the official joint impedance / cyclic-motion example.
     broadcaster = Node(
         package="controller_manager",
         executable="spawner",
@@ -77,22 +76,55 @@ def generate_launch_description():
         ],
         output="screen",
     )
+    arm_controller = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=[
+            "fr3_arm_controller",
+            "--controller-manager", "/controller_manager",
+            "--controller-manager-timeout", "60",
+            "--param-file", LaunchConfiguration("controller_config"),
+        ],
+        condition=IfCondition(LaunchConfiguration("auto_start_arm_controller")),
+        output="screen",
+    )
+
+    def start_broadcaster(event, context):
+        if event.returncode == 0:
+            return [broadcaster]
+        return [LogInfo(msg="ERROR: FR3 spawn failed; controller startup skipped.")]
+
+    def start_arm_controller(event, context):
+        if event.returncode == 0:
+            return [arm_controller]
+        return [LogInfo(msg="ERROR: Joint state broadcaster failed; arm startup skipped.")]
+
     return LaunchDescription([
         DeclareLaunchArgument(
             "robot_type", default_value="fr3",
-            description="Only fr3 is supported in this simulation"
+            description="Only fr3 is supported in this simulation",
         ),
         DeclareLaunchArgument(
             "rviz", default_value="true",
-            description="Launch RViz alongside Gazebo"
+            description="Launch RViz alongside Gazebo",
         ),
         DeclareLaunchArgument(
             "gz_args", default_value="-r empty.sdf",
-            description="Arguments forwarded to Gazebo Sim"
+            description="Arguments forwarded to Gazebo Sim",
         ),
-        SetEnvironmentVariable(
-            "GZ_SIM_RESOURCE_PATH", os.path.dirname(frank_desc)
+        DeclareLaunchArgument(
+            "auto_start_arm_controller", default_value="true",
+            description="Automatically load, configure and activate the simulated arm controller",
         ),
+        DeclareLaunchArgument(
+            "controller_config",
+            default_value=os.path.expanduser(
+                "~/panda_franka_robot/src/panda_moveit/"
+                "config/execution/fr3_gazebo_controllers.yaml"
+            ),
+            description="Absolute path to the simulation controller parameter YAML",
+        ),
+        SetEnvironmentVariable("GZ_SIM_RESOURCE_PATH", os.path.dirname(frank_desc)),
         gazebo,
         OpaqueFunction(function=_robot_description_nodes),
         Node(
@@ -110,8 +142,12 @@ def generate_launch_description():
             output="screen",
             parameters=[{"use_sim_time": True}],
         ),
-        spawn,
+        # Register both handlers before starting the spawn process.
         RegisterEventHandler(
-            OnProcessExit(target_action=spawn, on_exit=[broadcaster])
+            OnProcessExit(target_action=broadcaster, on_exit=start_arm_controller)
         ),
+        RegisterEventHandler(
+            OnProcessExit(target_action=spawn, on_exit=start_broadcaster)
+        ),
+        spawn,
     ])

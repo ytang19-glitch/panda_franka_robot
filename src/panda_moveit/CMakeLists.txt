@@ -100,4 +100,27 @@ if(BUILD_TESTING)
   install(TARGETS test_surfacing_cost DESTINATION lib/${PROJECT_NAME})
 endif()
 
+# FR3 simulation-only experiment reset
+find_package(sensor_msgs REQUIRED)
+
+add_executable(return_home
+  src/execution/return_home.cpp
+)
+
+target_compile_features(return_home PUBLIC cxx_std_17)
+
+target_link_libraries(return_home Threads::Threads)
+
+ament_target_dependencies(return_home
+  rclcpp
+  sensor_msgs
+  moveit_core
+  moveit_msgs
+  moveit_ros_planning_interface
+)
+
+install(TARGETS return_home
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 ament_package()

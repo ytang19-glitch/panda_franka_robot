@@ -12,3 +12,5 @@ reference_tracker:
     eef_step: 0.005
     velocity_scaling: 0.1
     acceleration_scaling: 0.1
+    execution_position_tolerance: 0.005
+    execution_orientation_tolerance: 0.02
