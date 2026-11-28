@@ -25,6 +25,10 @@ Existing MoveIt launch, RViz, SRDF, controller and planner settings remain uncha
 | launch/real_robot_tracking.launch.py | FR3 planning-only shortcut |
 | CMakeLists.txt / package.xml | Build and dependencies |
 
+## FR3 Gazebo experimental workflow
+
+See the [five-terminal experiment guide](docs/FR3_EXPERIMENT_TERMINAL_GUIDE.md) for environment setup, automatic controller startup, reference generation, local V4 repeated execution, Return Home, monitoring and troubleshooting. Execution and repetition commands require the local development revisions described in that guide; main remains planning-only.
+
 ## Build and preview
 
 ```bash
