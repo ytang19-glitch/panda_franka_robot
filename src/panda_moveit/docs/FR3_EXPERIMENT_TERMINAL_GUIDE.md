@@ -4,15 +4,9 @@ ROS 2 Jazzy · Gazebo · MoveIt 2 · Reference Tracker V4 · Return Home
 
 ## 1. Workflow and version requirements
 
-```mermaid
-flowchart TD
-    T3["Terminal 3: Reference Generator"] -->|"/fr3_reference/cartesian_path"| T4["Terminal 4: Reference Tracker + cost evaluation"]
-    T4 --> T2["Terminal 2: MoveIt"]
-    T5["Terminal 5: Return Home / monitoring"] --> T2
-    T2 -->|FollowJointTrajectory| T1["Terminal 1: Gazebo + arm controller"]
-    T1 -->|Joint feedback| T4
-    T1 -->|Joint feedback| T5
-```
+![Figure 1 — FR3 five-terminal architecture and repeatable experiment cycle](figures/fr3_experiment_workflow.svg)
+
+*Figure 1. Panel A shows terminal responsibilities, command paths and measured feedback. Panel B shows the experimental reset and repetition cycle. The diagram describes the local development setup; the version requirements below still apply.*
 
 | Terminal | Module | Lifetime |
 | --- | --- | --- |
