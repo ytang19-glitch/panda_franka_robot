@@ -2,6 +2,8 @@
 
 ROS 2 Jazzy · Gazebo · MoveIt 2 · Reference Tracker V4 · Return Home
 
+For the longer, lower path associated with an unusual arm posture, see the [2026-11-28 incident record](FR3_UNEXPECTED_POSTURE_AFTER_REFERENCE_CHANGE_2026-11-28.md), including the original command, screenshot and diagnostic comparisons.
+
 ## 1. Workflow and version requirements
 
 ![Figure 1 — FR3 five-terminal architecture and repeatable experiment cycle](figures/fr3_experiment_workflow.svg)
@@ -339,3 +341,4 @@ Record path completion, measured TCP and joint error, minimum singular value, jo
 | No cost-dependent trajectory change | Expected for scoring-only tracker |
 
 **Validation:** The commands document the local development setup and were not executed on the target Ubuntu machine in this documentation update. No source code, controller parameters or launch files are modified by this guide. Repeated execution and Return Home need local compilation and Gazebo validation before use.
+
