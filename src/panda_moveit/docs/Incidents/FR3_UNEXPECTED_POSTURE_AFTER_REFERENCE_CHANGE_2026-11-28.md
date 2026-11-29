@@ -1,14 +1,16 @@
 # FR3 incident record: unexpected orientation or arm posture after changing the reference path
 
 **Recorded:** 2026-11-28  
-**Status:** User-observed symptom; root cause and resolution remain unconfirmed.  
+**Status:** User confirmed a working arc command and correct orientation; the cause of the original linear-path posture remains unisolated.  
 **Context:** FR3 simulation, ROS 2 Jazzy, MoveIt 2, `reference_generator` and `reference_tracker`.
 
 Changing the reference to a longer, lower linear path was followed by an unusual folded arm posture. The screenshot below records the observation. The command keeps the same quaternion as the short-path example in the terminal guide, so this incident must not automatically be classified as a changed tool-orientation command. Cartesian position, tool orientation, and the arm's joint configuration need separate checks.
 
+**Working follow-up:** The user subsequently supplied an arc command and a second screenshot, reporting correct orientation. See [the working arc example](#6-user-confirmed-working-arc-configuration). The earlier linear-path command and image remain below for comparison.
+
 ## 1. Evidence supplied for this incident
 
-![User-supplied screenshot showing the FR3 in an unusual folded posture after changing the reference path](figures/fr3_unexpected_posture_2026-11-28.png)
+![User-supplied screenshot showing the FR3 in an unusual folded posture after changing the reference path](../figures/fr3_unexpected_posture_2026-11-28.png)
 
 *Figure 1. Original screenshot supplied with the report. It shows a folded arm configuration beside a green reference line. The image alone does not establish the TCP quaternion, joint angles, collision clearance, a singularity, or whether the displayed model is a planned preview or the simulated robot state.*
 
@@ -44,7 +46,7 @@ The path length is 0.550 m. The current linear generator is expected to produce 
 
 ### What changed relative to the documented short path
 
-The comparison below uses the reference in [FR3_EXPERIMENT_TERMINAL_GUIDE.md](FR3_EXPERIMENT_TERMINAL_GUIDE.md). That example is a comparison reference; a successful run immediately before this incident was not supplied.
+The comparison below uses the reference in [FR3_EXPERIMENT_TERMINAL_GUIDE.md](../FR3_EXPERIMENT_TERMINAL_GUIDE.md). That example is a comparison reference; a successful run immediately before the original incident was not supplied.
 
 | Parameter | Documented short-path example | Reported incident command |
 | --- | --- | --- |
@@ -71,7 +73,7 @@ The new line is 100 mm closer to the base along X, 287 mm lower, and 5.5 times a
 
 ### Generator behavior verified in source
 
-The [generator node](../../panda_reference_trajectories/src/reference_generator_node.cpp) reads and normalizes the quaternion, copies it to the goal, and publishes the path every second. The [linear interpolation](../../panda_reference_trajectories/src/generators/linear_path.cpp) assigns `pose.orientation = start.orientation` to every waypoint. There is no orientation change along this generated line and no live TF lookup in the generator.
+The [generator node](../../../panda_reference_trajectories/src/reference_generator_node.cpp) reads and normalizes the quaternion, copies it to the goal, and publishes the path every second. The [linear interpolation](../../../panda_reference_trajectories/src/generators/linear_path.cpp) assigns `pose.orientation = start.orientation` to every waypoint. There is no orientation change along this generated line and no live TF lookup in the generator.
 
 The quaternion `(1, 0, 0, 0)` in ROS `xyzw` order is a 180-degree rotation about X relative to the reference frame, with rotation matrix `diag(1, -1, -1)`. It points the TCP +Z axis toward base -Z when the frame is `fr3_link0`. The physical tool direction still depends on the TCP/tool definition. A zero `w` component is valid here.
 
@@ -79,7 +81,7 @@ Do not replace it with identity `(0, 0, 0, 1)` as a generic fix. Also, `(0, 1, 0
 
 ### Tracker behavior verified in source
 
-The [tracker](../src/reference_tracker.cpp) and [FR3 Gazebo profile](../config/profiles/fr3_gazebo.yaml) distinguish two modes:
+The [tracker](../../src/reference_tracker.cpp) and [FR3 Gazebo profile](../../config/profiles/fr3_gazebo.yaml) distinguish two modes:
 
 | Effective parameter | Orientation used for planning |
 | --- | --- |
@@ -204,21 +206,103 @@ All trials start at Y = 0, end at the same X/Z as their start, and use `step_siz
 
 Repeat suspect previews from the same state to assess planner variability. Record where the posture appears: during the approach, at the process start, along the line, or only during execution. A future remedy may involve choosing a better approach configuration, integrating posture-aware IK or candidate optimization, or revising an infeasible task pose. These are proposed follow-ups, not implemented fixes.
 
-## 6. Resolution record
+## 6. User-confirmed working arc configuration
+
+**Follow-up on 2026-11-28:** The user supplied the following command and screenshot, stating that this is the correct command and orientation. This is a user-confirmed working example for the revised arc task. It does not establish which change caused the original long linear path to produce an undesirable posture.
+
+![User-confirmed correct FR3 orientation with the revised arc reference](../figures/fr3_correct_orientation_arc_2026-11-28.png)
+
+*Figure 2. User-supplied follow-up screenshot showing the posture reported as correct. The image records that observation; no numerical TCP error or complete execution log was supplied.*
+
+### Exact user-confirmed command
+
+```bash
+ros2 run panda_reference_trajectories reference_generator --ros-args \
+  -p frame_id:=fr3_link0 \
+  -p path_topic:=/fr3_reference/cartesian_path \
+  -p path_type:=arc \
+  -p orientation_x:=1.0 \
+  -p orientation_y:=0.0 \
+  -p orientation_z:=0.0 \
+  -p orientation_w:=0.0 \
+  -p start_x:=0.207 \
+  -p start_y:=0.150 \
+  -p start_z:=0.2 \
+  -p goal_x:=0.207 \
+  -p goal_y:=0.200 \
+  -p goal_z:=0.2 \
+  -p step_size:=0.005
+```
+
+### What this command generates
+
+The [node](../../../panda_reference_trajectories/src/reference_generator_node.cpp) and [arc implementation](../../../panda_reference_trajectories/src/generators/arc_path.cpp) were checked at [commit `48459f3a6be9`](https://github.com/ytang19-glitch/panda_franka_robot/commit/48459f3a6be91fa6ed743cd2bdfdd365e897fa5e) for this follow-up. The arc branch calls `generateArcPath(start, radius, start_angle, end_angle, step_size)`. It does not pass `goal`.
+
+| Property | Effective value in the inspected implementation |
+| --- | --- |
+| Arc plane | XY, with constant Z |
+| Centre from `start_*` | `(0.207, 0.150, 0.200)` m |
+| Default `radius` | `0.05` m |
+| Default `start_angle` | `0.0` rad |
+| Default `end_angle` | `1.5707963267948966` rad, or 90 degrees |
+| Actual first waypoint | `(0.257, 0.150, 0.200)` m |
+| Actual final waypoint | `(0.207, 0.200, 0.200)` m |
+| Constant quaternion, ROS `xyzw` | `(1, 0, 0, 0)` |
+| Arc length | Approximately 0.07854 m |
+| Expected waypoint count | 17, including both endpoints |
+| `goal_x`, `goal_y`, `goal_z` | Read by the node but unused by the arc branch |
+
+Thus, in arc mode, `start_*` names the **centre**, not the first point on the curve. The supplied `goal_*` values happen to match this default quarter-circle's endpoint, but they do not determine it. Counts and coordinates above are derived from source, not from a captured published message.
+
+The geometry is
+
+$$
+\mathbf p(\theta)=(0.207+0.05\cos\theta,\;0.150+0.05\sin\theta,\;0.200)\ \mathrm m,
+\qquad 0\le\theta\le\frac{\pi}{2}.
+$$
+
+For a reproducible equivalent command under this implementation, replace the three unused `goal_*` arguments with explicit arc parameters, keeping every other argument unchanged:
+
+```bash
+  -p radius:=0.05 \
+  -p start_angle:=0.0 \
+  -p end_angle:=1.5707963267948966
+```
+
+This parameter block is an equivalent configuration derived from source; the complete command above is the one the user reported running. The generator keeps orientation fixed in the base frame throughout the arc; it does not rotate the tool to follow the arc tangent.
+
+### Interpretation of the working result
+
+| Item | Original reported case | User-confirmed working case |
+| --- | --- | --- |
+| Path type | Linear | Arc |
+| Generated first point (m) | `(0.207, 0.000, 0.200)` | `(0.257, 0.150, 0.200)` |
+| Generated final point (m) | `(0.207, 0.550, 0.200)` | `(0.207, 0.200, 0.200)` |
+| Geometric length | 550 mm | Approximately 78.54 mm |
+| Commanded quaternion | `(1, 0, 0, 0)` | `(1, 0, 0, 0)` |
+| User observation | Unusual arm posture | Correct orientation/posture |
+
+The quaternion is unchanged. Path shape, generated start position and path extent all changed, while the initial joint state and effective tracker parameters were not recorded. The new result supports keeping this arc as a working reference example; it does not prove a quaternion correction, isolate the original cause, or validate the entire long linear path. Sections 2–5 retain the earlier source-revision boundary and diagnostic plan.
+
+## 7. Resolution record
 
 | Item | State at documentation time |
 | --- | --- |
-| Reported command and screenshot | Preserved above |
+| Original linear command and screenshot | Preserved in Section 1 |
+| Working arc command and second screenshot | Supplied by user; preserved in Section 6 |
+| Orientation/posture of the revised arc | Reported correct by user |
 | Constant orientation in generator source | Confirmed by inspection |
 | Same commanded quaternion as short-path guide | Confirmed by comparison |
 | Actual published incident message | Not supplied |
 | Installed tracker version and effective parameters | Not supplied |
 | Measured initial state and TCP orientation | Not supplied |
 | Complete-path feasibility / joint continuity | Not established |
-| Root cause / validated correction | Open |
+| Original linear-path root cause | Open; several task parameters changed together |
+| Working alternative reference | User-confirmed arc; same quaternion as original |
 
 Update this section after collecting logs, TF, trajectories and controlled comparisons. Record the successful correction together with the original failing case and its measured outcome.
 
-Related reading: [terminal workflow](FR3_EXPERIMENT_TERMINAL_GUIDE.md), [application scoring limitations](GAZEBO_APPLICATION_GUIDE.md), and [earlier orientation-mismatch investigation](../../../docs/panda_Bugs%20and%20solution/FR3_Cartesian_Orientation_Flip.md). The earlier note describes historical generator defaults; the explicit quaternion and inspected source in this record take precedence for this incident.
+Related reading: [terminal workflow](../FR3_EXPERIMENT_TERMINAL_GUIDE.md), [application scoring limitations](../GAZEBO_APPLICATION_GUIDE.md), and [earlier orientation-mismatch investigation](../../../../docs/panda_Bugs%20and%20solution/FR3_Cartesian_Orientation_Flip.md). The earlier note describes historical generator defaults; the explicit quaternion and inspected source in this record take precedence for this incident.
 
-**Validation of this documentation update:** Source and parameter inspection only. The incident was not reproduced in ROS/Gazebo here, and no runtime fix is claimed.
+**Validation of this documentation update:** Source and parameter inspection, plus the user's command, screenshots and reported working arc result. ROS/Gazebo was not run here; the original linear-path cause remains unconfirmed.
+
