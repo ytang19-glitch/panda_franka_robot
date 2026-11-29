@@ -131,23 +131,25 @@ Execution requires an active arm controller, corresponding action servers, a run
 
 The short linear path below retains the measured downward TCP orientation at the experimental home pose, avoiding the large approach rotation caused by the previous near-identity quaternion.
 
+
 ```bash
 ros2 run panda_reference_trajectories reference_generator --ros-args \
   -p frame_id:=fr3_link0 \
   -p path_topic:=/fr3_reference/cartesian_path \
-  -p path_type:=linear \
+  -p path_type:=arc \
   -p orientation_x:=1.0 \
   -p orientation_y:=0.0 \
   -p orientation_z:=0.0 \
   -p orientation_w:=0.0 \
-  -p start_x:=0.307 \
-  -p start_y:=0.0 \
-  -p start_z:=0.487 \
-  -p goal_x:=0.307 \
-  -p goal_y:=0.1 \
-  -p goal_z:=0.487 \
+  -p start_x:=0.207 \
+  -p start_y:=0.150 \
+  -p start_z:=0.2 \
+  -p goal_x:=0.207 \
+  -p goal_y:=0.200 \
+  -p goal_z:=0.2 \
   -p step_size:=0.005
 ```
+
 
 | Property | Value |
 | --- | --- |
