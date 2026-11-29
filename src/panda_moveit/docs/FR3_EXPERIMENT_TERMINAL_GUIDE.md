@@ -193,12 +193,17 @@ After the preview succeeds and the simulation is isolated:
 
 ```bash
 ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo application:=baseline \
-  repeat_count:=2 repeat_mode:=ping_pong \
-  pause_between_cycles:=0.5 execute:=true \
-  cost_csv_path:=/tmp/fr3_repeat_two.csv \
-  2>&1 | tee /tmp/fr3_repeat_execution.log
+  profile:=fr3_gazebo \
+  application:=baseline \
+  repeat_count:=4 \
+  repeat_mode:=ping_pong \
+  pause_between_cycles:=0.5 \
+  execute:=true \
+  cost_csv_path:=/tmp/fr3_repeat_test.csv \
+  2>&1 | tee /tmp/fr3_repeat_v4.log
 ```
+
+
 
 ![Ping-pong reference tracking](figures/fr3_ping_pong.svg)
 
@@ -210,13 +215,15 @@ After two traversals have passed, return Home using Terminal 5, verify the start
 
 ```bash
 ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo application:=baseline \
-  repeat_count:=10 repeat_mode:=ping_pong \
-  pause_between_cycles:=0.5 execute:=true \
-  cost_csv_path:=/tmp/fr3_repeat_baseline.csv \
-  2>&1 | tee /tmp/fr3_baseline_execution.log
+  profile:=fr3_gazebo \
+  application:=baseline \
+  repeat_count:=10 \
+  repeat_mode:=ping_pong \
+  pause_between_cycles:=0.5 \
+  execute:=true \
+  cost_csv_path:=/tmp/fr3_repeat_test.csv \
+  2>&1 | tee /tmp/fr3_repeat_v4.log
 ```
-
 ### D. Surfacing scoring experiment
 
 Return Home and keep the same toolpath, controller settings and environment. Preview:
