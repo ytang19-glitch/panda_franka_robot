@@ -72,9 +72,29 @@ For explicit arc settings, replace the three `goal_*` arguments with:
 
 ## Why the posture can look different
 
+![Same TCP pose and different arm configurations; orientation diagnostic](../figures/fr3_posture_orientation_diagnosis.svg)
+
+*Figure 3. Conceptual arm sketches and diagnostic branches; not computed FR3 configurations.*
+
 `reference_generator` defines the desired TCP path. `reference_tracker` and MoveIt choose the joint motion. A 7-DOF arm can change elbow and wrist configuration while keeping the same TCP orientation.
 
 Both commands request the same quaternion. The arc changes the path shape, starting position and travel distance, so this working result does not isolate the cause of the earlier posture. An awkward arm configuration alone does not prove a TCP orientation error.
+
+### Mechanisms in the current V4 implementation
+
+| Cause | Interpretation / relevant module |
+| --- | --- |
+| Requested quaternion | XYZ alone is not the target pose. Earlier near-identity reference versus downward home orientation required a rotation of about 176 degrees. This is distinct from the current incident: both the line and arc command (1,0,0,0). |
+| Unconstrained approach | The [tracker](../../src/reference_tracker.cpp#L225-L263) calls setPoseTarget on the first waypoint and plans from the current state. It does not impose constant TCP orientation throughout the approach. |
+| Redundant IK and path geometry | A 7-DOF arm generally has a local redundant degree of freedom for a full-rank 6D pose task. Lower, longer paths can induce folded or near-limit joint configurations even with identical TCP orientation. |
+| Cost scoring only | The [tracker](../../src/reference_tracker.cpp#L398-L477) evaluates costs after planning. Joint, singularity, clearance and posture objectives are not yet integrated into IK selection. |
+| Tracking or frame mismatch | Compare planned FK and measured TCP in the same frame. An unexpected actual rotation may instead arise from controller error or a mismatched TCP/model. |
+
+The [FR3 profile](../../config/profiles/fr3_gazebo.yaml) sets keep_current_orientation=false and execution endpoint tolerances of 0.005 m and 0.02 rad. V4 verifies approach and process endpoints and replans each traversal from measured state; this does not enforce a preferred arm posture or constant approach orientation.
+
+In a separate 600 mm linear preview, Cartesian completion was 98.76%, and the tracker rejected the incomplete path. Another baseline log recorded a minimum joint-limit margin of 0.0027203073 rad (about 0.156 degrees). These are useful diagnostic examples, not proof of the original screenshot's cause.
+
+### Diagnostic and development priorities
 
 If it recurs, inspect the approach separately from the process path and compare the measured TCP orientation with the effective reference:
 
@@ -84,5 +104,18 @@ ros2 param get /reference_tracker keep_current_orientation
 ```
 
 Run these separately in the same ROS domain while the tracker is alive. `keep_current_orientation=true` replaces the published orientation with the measured current orientation; `false` uses the path orientation.
+
+Compare the effective reference quaternion with TF using the sign-invariant rotation distance $e_R=2\\arccos(\\min(1,|q_{ref}^T q_{actual}|))$ for normalized quaternions. If orientation matches but the elbow is awkward, investigate joint posture/IK. If it differs, isolate the stage and compare planned versus measured motion. Return to the same home state and vary one geometry parameter at a time. Preview using:
+
+```bash
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo application:=surfacing \
+  repeat_count:=1 execute:=false \
+  cost_csv_path:=/tmp/fr3_posture_diagnosis.csv
+```
+
+Check completion, joint increments, minimum joint margin, singular values, clearance and nominal orientation error. Do not disable collision or endpoint validation.
+
+Future improvements: orientation-constrained approach in `reference_tracker.cpp`; multi-seed pose-valid candidate selection in `optimization/weighted_ik.cpp`; continuity and preferred-posture cost in `optimization/trajectory_optimizer.cpp`; and active integration of existing singularity, joint-limit and clearance scores. These are proposals, not implemented fixes. Orientation error alone cannot rank exact IK solutions with identical tool orientation.
 
 *Arc geometry was checked against source at [48459f3a6be9](https://github.com/ytang19-glitch/panda_franka_robot/commit/48459f3a6be91fa6ed743cd2bdfdd365e897fa5e). Screenshots and the working outcome were supplied by the user; ROS/Gazebo was not rerun here. See the [terminal guide](../FR3_EXPERIMENT_TERMINAL_GUIDE.md) for setup.*

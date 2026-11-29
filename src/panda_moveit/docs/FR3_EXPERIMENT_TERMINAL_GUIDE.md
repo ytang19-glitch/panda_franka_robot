@@ -18,7 +18,7 @@ For the longer, lower path associated with an unusual arm posture, see the [2026
 | 4 | Reference Tracker | One invocation per experiment |
 | 5 | Return Home and diagnostics | As needed |
 
-**Version boundary:** This guide records the local FR3 development workflow. At the time of writing, GitHub main still has a planning-only tracker and the Gazebo bringup only spawns the joint state broadcaster. The simulation-specific MoveIt launch, automatic arm-controller startup, V4 repeated execution and Return Home module must already be installed in the local workspace to use their commands. This documentation does not install those features.
+**Version boundary:** Commit `48459f3` synchronized the V4 tracker, Return Home and automatic-controller launch to main. Rebuild and source the correct workspace; verify the installed executable and launch arguments before execution. Source availability is not proof of successful compilation or repeated motion.
 
 **Simulation only:** Disconnect the physical FR3, stop any bridge to the real-robot domain, and use one motion-command owner. Never run Return Home, RViz Execute and Reference Tracker execution concurrently. Keep collision, start-state and endpoint checks enabled.
 
@@ -52,7 +52,7 @@ ros2 launch panda_moveit reference_tracking.launch.py --show-args
 ros2 pkg executables panda_moveit
 ```
 
-Look for auto_start_arm_controller, execute, repeat_count, repeat_mode, pause_between_cycles and return_home. Also verify that fr3_moveit_gazebo.launch.py and return_home.launch.py exist in the installed package. If absent, use the planning-only main workflow in [README](../README.md), or install the corresponding local revisions first. Do not overwrite uncommitted local fixes with main.
+Look for auto_start_arm_controller, execute, repeat_count, repeat_mode, pause_between_cycles and return_home. Also verify that fr3_moveit_gazebo.launch.py and return_home.launch.py exist in the installed package. If absent, inspect the workspace version and rebuild the updated packages before proceeding. Do not overwrite uncommitted local fixes with main.
 
 ## 3. Terminal 1 — Gazebo and automatic controller
 
@@ -66,10 +66,10 @@ ros2 launch fr3_sim_bringup fr3_gazebo.launch.py \
 
 Keep running. Expected startup sequence: robot spawn, joint state broadcaster activation, arm-controller load/configure/activation. No trajectory is commanded by bringup.
 
-On main the plain launch command starts Gazebo and the broadcaster only:
+To start without automatic arm-controller activation:
 
 ```bash
-ros2 launch fr3_sim_bringup fr3_gazebo.launch.py
+ros2 launch fr3_sim_bringup fr3_gazebo.launch.py auto_start_arm_controller:=false
 ```
 
 ## 4. Terminal 2 — Controller verification and MoveIt
@@ -173,7 +173,7 @@ One publisher should exist. Zero subscribers is normal before the tracker starts
 
 ## 6. Terminal 4 — Reference Tracker V4 and cost experiments
 
-All commands in this section using execute or repeat parameters require the local V4 revision. Verify installed launch arguments and executable before proceeding.
+All commands in this section using execute or repeat parameters require a built and sourced V4 revision. Verify installed launch arguments and executable before proceeding.
 
 ### A. Preview first
 
@@ -198,10 +198,7 @@ ros2 launch panda_moveit reference_tracking.launch.py \
   2>&1 | tee /tmp/fr3_repeat_execution.log
 ```
 
-```text
-Traversal 1: A ----------------> B
-Traversal 2: A <---------------- B
-```
+![Ping-pong reference tracking](figures/fr3_ping_pong.svg)
 
 The intended V4 behavior is to replan each traversal from fresh measured states, retime, validate, execute and verify the endpoint. Stop on any failure. Do not replay an old joint trajectory from the opposite endpoint.
 
@@ -304,15 +301,7 @@ V4 is intended to save per-traversal planned-cost CSVs when a path is supplied; 
 
 ## 8. Repeatable experimental protocol
 
-```mermaid
-flowchart TD
-    A[Start Gazebo and MoveIt] --> B[Return Home and verify]
-    B --> C[Select reference and application]
-    C --> D[Preview and validate]
-    D --> E[Execute finite repetitions]
-    E --> F[Verify endpoints and save results]
-    F --> B
-```
+![Repeatable FR3 experiment protocol](figures/fr3_experiment_cycle.svg)
 
 | Variable | Experimental control |
 | --- | --- |
@@ -326,6 +315,8 @@ flowchart TD
 Record path completion, measured TCP and joint error, minimum singular value, joint-limit margin, clearance, motion duration and failures. Preserve the distinction between measured and planned metrics. Restart the simulation if a trial changes the physical scene or other state that Return Home does not reset.
 
 ## 9. Troubleshooting
+
+See the [illustrated posture and orientation incident](Incidents/FR3_UNEXPECTED_POSTURE_AFTER_REFERENCE_CHANGE_2026-11-28.md) if the arm folds or the tool rotates unexpectedly after changing the reference target.
 
 | Symptom | Check |
 | --- | --- |
