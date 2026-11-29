@@ -14,28 +14,32 @@ MoveIt 2 provides the planning and kinematic evaluation layer; Gazebo provides t
 
 **Current status:** this figure describes the intended architecture, not completed deployment. The main-branch tracker remains planning-only, and its live cost evaluation is scoring-only. Closed-loop execution, optimizer integration and hardware validation require the additional steps described below.
 
-## Modules
+## Modules and software layers
 
-| File | Responsibility |
-|---|---|
-| config/cost_weights.yaml | Per-joint and default scalar scoring weights; application presets override scalar weights |
-| config/profiles/*.yaml | Robot group, TCP, topic and clock selection |
-| include/panda_moveit/reference_tracker.hpp | Trajectory helper interfaces |
-| include/panda_moveit/cost_functions.hpp | Cost interfaces |
-| include/panda_moveit/trajectory_optimizer.hpp | Candidate graph interfaces |
-| src/reference_tracker.cpp | Baseline coordinator, preview only |
-| src/cost_functions/joint_cost.cpp | Weighted squared displacement |
-| src/cost_functions/singularity_cost.cpp | Inverse squared minimum singular value |
-| src/cost_functions/collision_cost.cpp | Clearance hinge penalty |
-| src/cost_functions/smoothness_cost.cpp | Squared second differences |
-| src/optimization/weighted_ik.cpp | Select lowest-cost feasible supplied candidate |
-| src/optimization/trajectory_optimizer.cpp | Dynamic programming over supplied IK candidate layers |
-| src/trajectory/trajectory_validator.cpp | Timing, finite values and dimensions only |
-| src/trajectory/time_parameterization.cpp | MoveIt TOTG wrapper |
-| launch/reference_tracking.launch.py | Select profile and start client |
-| launch/gazebo_tracking.launch.py | Panda simulation shortcut |
-| launch/real_robot_tracking.launch.py | FR3 planning-only shortcut |
-| CMakeLists.txt / package.xml | Build and dependencies |
+The package separates robot configuration, algorithm interfaces, cost evaluation, optimization, trajectory processing, coordination and deployment. These are functional layers rather than a strict runtime call hierarchy; configuration and interfaces are shared across modules.
+
+| Layer | File | Responsibility |
+|---|---|---|
+| L1 — Configuration | config/cost_weights.yaml | Per-joint and default scalar scoring weights; application presets override scalar weights |
+| L1 — Configuration | config/profiles/*.yaml | Robot group, TCP, topic and clock selection |
+| L2 — Interface | include/panda_moveit/reference_tracker.hpp | Trajectory helper interfaces |
+| L2 — Interface | include/panda_moveit/cost_functions.hpp | Cost interfaces |
+| L2 — Interface | include/panda_moveit/trajectory_optimizer.hpp | Candidate graph interfaces |
+| L3 — Cost function | src/cost_functions/joint_cost.cpp | Weighted squared displacement |
+| L3 — Cost function | src/cost_functions/singularity_cost.cpp | Inverse squared minimum singular value |
+| L3 — Cost function | src/cost_functions/collision_cost.cpp | Clearance hinge penalty |
+| L3 — Cost function | src/cost_functions/smoothness_cost.cpp | Squared second differences |
+| L4 — Optimization | src/optimization/weighted_ik.cpp | Select lowest-cost feasible supplied candidate |
+| L4 — Optimization | src/optimization/trajectory_optimizer.cpp | Dynamic programming over supplied IK candidate layers |
+| L5 — Trajectory processing | src/trajectory/trajectory_validator.cpp | Timing, finite values and dimensions only |
+| L5 — Trajectory processing | src/trajectory/time_parameterization.cpp | MoveIt TOTG wrapper |
+| L6 — Coordination | src/reference_tracker.cpp | Baseline coordinator, preview only |
+| L7 — Deployment | launch/reference_tracking.launch.py | Select profile and start client |
+| L7 — Deployment | launch/gazebo_tracking.launch.py | Panda simulation shortcut |
+| L7 — Deployment | launch/real_robot_tracking.launch.py | FR3 planning-only shortcut |
+| Cross-cutting — Build and dependencies | CMakeLists.txt / package.xml | Build and dependencies |
+
+The intended processing flow is reference tracking → candidate generation and optimization using cost functions → trajectory processing and validation → supervised execution after hardware integration. The main-branch tracker currently scores baseline plans only; the independent optimization helpers are not yet integrated into its live workflow. Launch wrappers select the environment and start the planning client; they do not perform full robot bringup.
 
 ## FR3 Gazebo experimental workflow
 
