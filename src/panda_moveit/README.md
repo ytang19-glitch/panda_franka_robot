@@ -6,31 +6,7 @@ Existing MoveIt launch, RViz, SRDF, controller and planner settings remain uncha
 
 The purpose of this package is to provide a reusable MoveIt 2 and Gazebo research environment for developing and validating motion-planning cost functions and robot control algorithms before transferring validated methods to physical FR3 manipulation.
 
-```mermaid
-flowchart TD
-    A["Algorithm development<br/>IK, cost functions, trajectory optimization, control laws"]
-    subgraph SIM["Stage 1 — Simulation and validation"]
-        B["MoveIt 2<br/>Robot model, planning scene, IK, trajectory planning"]
-        C["ros2_control + candidate controller<br/>Trajectory tracking / dynamics control"]
-        D["Gazebo<br/>Simulated robot, sensors and environment"]
-        E["Performance evaluation<br/>TCP error, clearance, singularity, smoothness, torque and timing"]
-        B --> C --> D --> E
-        D -->|State feedback| C
-    end
-    A --> B
-    E --> F{"Validation criteria met?"}
-    F -->|No: refine algorithm or weights| A
-    F -->|Yes| G["Hardware integration gate<br/>Calibration, limits, interfaces, timing and supervised dry run"]
-    subgraph REAL["Stage 2 — Physical manipulation"]
-        H["MoveIt 2 / validated planning methods<br/>Feasible reference trajectory"]
-        I["Real-time robot controller<br/>Validated control law, feedback and safety limits"]
-        J["Physical Franka FR3<br/>Manipulation and process experiments"]
-        H --> I --> J
-        J -->|Measured state feedback| I
-    end
-    G --> H
-    J -->|Experimental results and sim-to-real gap| A
-```
+![Simulation-to-real manipulation architecture](docs/simulation_to_real.svg)
 
 *Figure: Proposed simulation-to-real development and validation pipeline.*
 
