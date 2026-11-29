@@ -2,11 +2,11 @@
 
 ROS 2 Jazzy · Gazebo · MoveIt 2 · Reference Tracker V4 · Return Home
 
-For the longer, lower path associated with an unusual arm posture, see the [2026-11-28 incident record](Incidents/FR3_UNEXPECTED_POSTURE_AFTER_REFERENCE_CHANGE_2026-11-28.md), including the original case and the user-confirmed working arc command and screenshot.
+For the longer, lower path associated with an unusual arm posture, see the [2026-11-28 incident record](../Incidents/FR3_UNEXPECTED_POSTURE_AFTER_REFERENCE_CHANGE_2026-11-28.md), including the original case and the user-confirmed working arc command and screenshot.
 
 ## 1. Workflow and version requirements
 
-![Figure 1 — FR3 five-terminal architecture and repeatable experiment cycle](figures/fr3_experiment_workflow.svg)
+![Figure 1 — FR3 five-terminal architecture and repeatable experiment cycle](../figures/fr3_experiment_workflow.svg)
 
 *Figure 1. Panel A shows terminal responsibilities, command paths and measured feedback. Panel B shows the experimental reset and repetition cycle. The diagram describes the local development setup; the version requirements below still apply.*
 
@@ -205,7 +205,7 @@ ros2 launch panda_moveit reference_tracking.launch.py \
 
 
 
-![Ping-pong reference tracking](figures/fr3_ping_pong.svg)
+![Ping-pong reference tracking](../figures/fr3_ping_pong.svg)
 
 The intended V4 behavior is to replan each traversal from fresh measured states, retime, validate, execute and verify the endpoint. Stop on any failure. Do not replay an old joint trajectory from the opposite endpoint.
 
@@ -310,7 +310,7 @@ V4 is intended to save per-traversal planned-cost CSVs when a path is supplied; 
 
 ## 8. Repeatable experimental protocol
 
-![Repeatable FR3 experiment protocol](figures/fr3_experiment_cycle.svg)
+![Repeatable FR3 experiment protocol](../figures/fr3_experiment_cycle.svg)
 
 | Variable | Experimental control |
 | --- | --- |
@@ -325,7 +325,7 @@ Record path completion, measured TCP and joint error, minimum singular value, jo
 
 ## 9. Troubleshooting
 
-See the [illustrated posture and orientation incident](Incidents/FR3_UNEXPECTED_POSTURE_AFTER_REFERENCE_CHANGE_2026-11-28.md) if the arm folds or the tool rotates unexpectedly after changing the reference target.
+See the [illustrated posture and orientation incident](../Incidents/FR3_UNEXPECTED_POSTURE_AFTER_REFERENCE_CHANGE_2026-11-28.md) if the arm folds or the tool rotates unexpectedly after changing the reference target.
 
 | Symptom | Check |
 | --- | --- |
