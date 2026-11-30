@@ -4,6 +4,8 @@
 
 ## Original case
 
+Singularity:
+
 The longer linear reference produced an unusual folded arm posture.
 
 ![Original unusual FR3 posture](../figures/fr3_unexpected_posture_2026-11-28.png)
