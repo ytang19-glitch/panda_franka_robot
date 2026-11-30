@@ -16,6 +16,10 @@ MoveIt 2 provides the planning and kinematic evaluation layer; Gazebo provides t
 
 ## Modules and software layers
 
+![File-level software architecture of panda_moveit](docs/software_layers.svg)
+
+*Figure: Functional software layers and the files belonging to each layer.*
+
 The package separates robot configuration, algorithm interfaces, cost evaluation, optimization, trajectory processing, coordination and deployment. These are functional layers rather than a strict runtime call hierarchy; configuration and interfaces are shared across modules.
 
 | Layer | File | Responsibility |
