@@ -2,7 +2,7 @@
 
 Add a new Cartesian path by defining its geometry, connecting it to the ROS 2 generator node, exposing its parameters, and checking the result in RViz before Gazebo execution.
 
-**Scope:** This guide contains proposed edits and commands. This documentation update does not change the generator, launch files, controller, or tracker. Raster and sine commands below require the corresponding steps first. Source reviewed on **2026-11-30**, at [revision ae6ccb](https://github.com/ytang19-glitch/panda_franka_robot/tree/ae6ccbacb18ee58b531ce17aaa1bd500b6c9901a).
+**Scope:** This guide contains proposed edits and commands. This documentation update does not change the generator, launch files, controller, or tracker. Raster and sine commands below require the corresponding steps first. Source reviewed on **2026-11-30**, at [revision 58ec604](https://github.com/ytang19-glitch/panda_franka_robot/tree/58ec6041fed3ff71c15ed1b6eda471114e768986).
 
 ## 1. Choose the reference shape
 
@@ -26,13 +26,23 @@ The generator returns `PoseSequence`, an alias for `std::vector<geometry_msgs::m
 
 All paths in commands are relative to the repository / ROS workspace root.
 
+**For the existing raster generator, edit `reference_generator_node.cpp`; its `.cpp` is already listed in `CMakeLists.txt`. For a new generator such as sine, edit both files.** Adding the launch-directory installation is a separate, one-time CMake change when using `ros2 launch`.
+
+![Numbered file edits for exposing raster and adding sine, with node and CMake code annotations](../figures/reference_extension_file_edits.svg)
+
+*Figure 2. Read each row from steps 1 to 4. Green marks existing code you can keep, blue marks edits, and orange marks a new source file. The code panels show the two different jobs: the node selects a generator at runtime; CMake includes its source when building the executable. These are proposed edits to the reviewed source.*
+
+The optional launch file forwards parameters to the node. It does not add a missing `path_type` branch or compile a new generator. After source or CMake changes, rebuild, source the workspace, restart the generator, and inspect the reference before preview.
+
+Open the corresponding source files below:
+
 | File | Responsibility | When to edit |
 | --- | --- | --- |
 | [path_generator.hpp](../../../panda_reference_trajectories/include/panda_reference_trajectories/generators/path_generator.hpp) | Function declarations and pose aliases | A new generator function |
 | [src/generators/](../../../panda_reference_trajectories/src/generators) | Geometry calculations returning poses | A new shape or geometry change |
 | [reference_generator_node.cpp](../../../panda_reference_trajectories/src/reference_generator_node.cpp) | Read parameters, select shape, publish path | Every newly selectable shape |
 | [CMakeLists.txt](../../../panda_reference_trajectories/CMakeLists.txt) | Compile sources and install launch files | A new `.cpp` or launch installation |
-| [reference_experiment.launch.py](../../../panda_reference_trajectories/launch/reference_experiment.launch.py) | Reusable experiment arguments; currently empty | Section 5 |
+| [reference_experiment.launch.py](../../../panda_reference_trajectories/launch/reference_experiment.launch.py) | Forwards experiment arguments; linear / arc / raster arguments now present | Section 5: add sine and simulation-time arguments |
 | [package.xml](../../../panda_reference_trajectories/package.xml) | ROS package dependencies | Add launch runtime dependencies |
 | [reference_tracker.cpp](../../src/reference_tracker.cpp) | Plan, score, preview and optionally execute | Only if the planner's input contract changes |
 
@@ -42,7 +52,7 @@ For another shape using the same `Path` topic and pose format, keep the tracker 
 
 ![Raster top view with dimensions and side view with tool orientation](../figures/reference_extension_raster.svg)
 
-*Figure 2. Top view: alternating X passes joined along Y, at fixed Z. Side view: quaternion `(1, 0, 0, 0)` makes the tool +Z axis point along reference −Z. This is a desired orientation, not a measured pose.*
+*Figure 3. Top view: alternating X passes joined along Y, at fixed Z. Side view: quaternion `(1, 0, 0, 0)` makes the tool +Z axis point along reference −Z. This is a desired orientation, not a measured pose.*
 
 For the illustrated example:
 
@@ -274,7 +284,7 @@ Rebuild and source as in Section 3.3. The sine function uses the existing messag
 
 ## 5. Add one launch interface for all experiments
 
-After Sections 3 and 4, fill the currently empty `src/panda_reference_trajectories/launch/reference_experiment.launch.py` with:
+The current `src/panda_reference_trajectories/launch/reference_experiment.launch.py` already declares linear, arc and raster arguments. After Sections 3 and 4, extend it with sine arguments and typed `use_sim_time`; the complete proposed version is:
 
 ```python
 from launch import LaunchDescription
@@ -382,7 +392,7 @@ This launch file starts only the reference generator. Use the existing terminal 
 
 ![Geometric sampling, desired timing and sharp-corner behavior](../figures/reference_extension_sampling.svg)
 
-*Figure 3. Analytic examples. A: sampled poses define geometry. B: 10 mm/s would require 0.5 s per 5 mm interval on a straight pass; the current generator does not assign this timing. C: a sharp corner requires slowing / stopping or a designed blend to avoid an instantaneous velocity-direction change.*
+*Figure 4. Analytic examples. A: sampled poses define geometry. B: 10 mm/s would require 0.5 s per 5 mm interval on a straight pass; the current generator does not assign this timing. C: a sharp corner requires slowing / stopping or a designed blend to avoid an instantaneous velocity-direction change.*
 
 ### Step 6.1 — Inspect the published reference
 
@@ -448,4 +458,4 @@ At sharp raster corners, a nonzero constant speed would change velocity directio
 
 For every new function: add the declaration, implement geometry, register its `.cpp`, declare node parameters, add its selection branch, expose launch arguments, rebuild, inspect the reference, and preview. A spline through raster corners is not automatically a valid rounded raster; inspect its overshoot and clearance.
 
-**Validation of this documentation update:** figures are computed geometric illustrations. The sine snippet was compiled and checked in isolation with a minimal pose-message stand-in; the launch example was checked for Python syntax. ROS 2 Jazzy, MoveIt and Gazebo were unavailable in the editing environment, so package compilation, launch execution, reachability and measured robot performance remain local checks. Regenerate the three figures with [generate_extension_figures.py](../figures/generate_extension_figures.py) using NumPy and Matplotlib.
+**Validation of this documentation update:** figures are computed geometric illustrations. The sine snippet was compiled and checked in isolation with a minimal pose-message stand-in; the launch example was checked for Python syntax. ROS 2 Jazzy, MoveIt and Gazebo were unavailable in the editing environment, so package compilation, launch execution, reachability and measured robot performance remain local checks. Regenerate the four figures with [generate_extension_figures.py](../figures/generate_extension_figures.py) using NumPy and Matplotlib.

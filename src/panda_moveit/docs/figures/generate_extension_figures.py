@@ -1,7 +1,7 @@
-"""Regenerate the geometric figures used by Extend extra function.md.
+"""Regenerate the geometric and file-edit figures in Extend extra function.md.
 
 Run: python3 generate_extension_figures.py
-Requires: numpy, matplotlib. Figures are analytic illustrations, not robot logs.
+Requires: numpy, matplotlib. Figures illustrate geometry and proposed source edits.
 """
 from pathlib import Path
 
@@ -174,3 +174,110 @@ ax.set_title("C. Sharp raster corner", loc="left", fontweight="bold")
 for spine in ax.spines.values():
     spine.set_visible(False)
 save(fig, "reference_extension_sampling")
+
+# Numbered edit matrix plus annotated code: no flowchart connectors.
+from matplotlib.patches import Rectangle
+
+fig = plt.figure(figsize=(14, 10.7), facecolor="white")
+ax = fig.add_axes([0, 0, 1, 1])
+ax.set(xlim=(0, 14), ylim=(0, 10.7))
+ax.axis("off")
+INK, LIGHT, EDGE = "#0f172a", "#f8fafc", "#e2e8f0"
+KEEP_BG, EDIT_BG, NEW_BG = "#ecfdf5", "#eff6ff", "#fff7ed"
+ax.text(.45, 10.22, "Which files change when you extend a reference path?",
+        fontsize=21, weight="bold", color=INK)
+ax.text(.45, 9.85, "A. Follow the numbered edits across your chosen example",
+        fontsize=13, color=GRAY)
+
+left, width, gap = 2.60, 2.68, .11
+headers = [
+    ("1  Declare", "path_generator.hpp"),
+    ("2  Implement geometry", "src/generators/*.cpp"),
+    ("3  Expose in ROS", "reference_generator_node.cpp"),
+    ("4  Register source", "CMakeLists.txt"),
+]
+for col, (title, filename) in enumerate(headers):
+    x = left + col*(width+gap)
+    ax.text(x+.1, 9.30, title, fontsize=12, weight="bold")
+    ax.text(x+.1, 8.98, filename, fontsize=9.1, family="DejaVu Sans Mono", color=GRAY)
+
+def edit_cell(col, y, status, body, bg, color):
+    x = left + col*(width+gap)
+    ax.add_patch(Rectangle((x, y), width, 1.20, facecolor=bg,
+                           edgecolor=EDGE, linewidth=.8))
+    ax.text(x+.14, y+.87, status, fontsize=12, weight="bold", color=color)
+    ax.text(x+.14, y+.58, body, fontsize=10.7, va="top", linespacing=1.5, color=INK)
+
+ax.text(.45, 8.27, "EXISTING RASTER", fontsize=12, weight="bold", color=GREEN)
+ax.text(.45, 7.86, "Function already exists\nand is compiled", fontsize=10.5, color=GRAY,
+        va="top", linespacing=1.5)
+edit_cell(0, 7.38, "KEEP", "Already declares\ngenerateRasterPath()", KEEP_BG, GREEN)
+edit_cell(1, 7.38, "KEEP", "raster_path.cpp\nalready implements it", KEEP_BG, GREEN)
+edit_cell(2, 7.38, "EDIT", "Declare raster parameters\nAdd the raster branch", EDIT_BG, BLUE)
+edit_cell(3, 7.38, "KEEP SOURCE LIST", "raster_path.cpp\nis already listed", KEEP_BG, GREEN)
+
+ax.text(.45, 6.87, "NEW SINE PATH", fontsize=12, weight="bold", color=ORANGE)
+ax.text(.45, 6.46, "Function does not\nexist yet", fontsize=10.5, color=GRAY,
+        va="top", linespacing=1.5)
+edit_cell(0, 5.98, "EDIT", "Declare\ngenerateSinePath()", EDIT_BG, BLUE)
+edit_cell(1, 5.98, "CREATE FILE", "sine_path.cpp\nCalculate the poses", NEW_BG, ORANGE)
+edit_cell(2, 5.98, "EDIT", "Declare sine parameters\nAdd the sine branch", EDIT_BG, BLUE)
+edit_cell(3, 5.98, "EDIT", "Add sine_path.cpp\nto reference_generator", EDIT_BG, BLUE)
+
+ax.text(.45, 5.57, "Launch convenience", fontsize=11, weight="bold")
+ax.text(2.60, 5.57, "Forward the new arguments in reference_experiment.launch.py.",
+        fontsize=10.8, color=GRAY)
+ax.text(2.60, 5.24, "Install launch/ once in CMake; update package.xml for new dependencies.",
+        fontsize=10.8, color=GRAY)
+
+ax.text(.45, 4.76, "B. Two different jobs: runtime selection and build configuration",
+        fontsize=13, color=GRAY)
+
+def code_panel(x, title, subtitle, lines, highlights):
+    w, bottom, top = 6.42, 1.04, 4.40
+    ax.add_patch(Rectangle((x, bottom), w, top-bottom,
+                           facecolor=LIGHT, edgecolor=EDGE, linewidth=1))
+    ax.text(x+.18, top-.32, title, fontsize=12, weight="bold")
+    ax.text(x+.18, top-.63, subtitle, fontsize=10, color=GRAY)
+    for i, line in enumerate(lines):
+        yy = top-.99-i*.235
+        if i in highlights:
+            color, bg = highlights[i]
+            ax.add_patch(Rectangle((x+.12, yy-.06), w-.24, .235,
+                                   facecolor=bg, edgecolor="none"))
+        else:
+            color = INK
+        ax.text(x+.18, yy, line, fontsize=9.8, family="DejaVu Sans Mono", color=color)
+
+code_panel(.45, "reference_generator_node.cpp", "Example additions inside the constructor",
+           ["const double width =",
+            '  declare_parameter<double>("width", 0.10);',
+            "// Also declare height and line_spacing.",
+            "",
+            '// Add to the existing path_type selection:',
+            'else if (path_type == "raster") {',
+            "  waypoints = generateRasterPath(",
+            "    start, width, height,",
+            "    line_spacing, step_size);",
+            "}"],
+           {0: (BLUE, EDIT_BG), 1: (BLUE, EDIT_BG),
+            5: (BLUE, EDIT_BG), 6: (BLUE, EDIT_BG)})
+code_panel(7.12, "CMakeLists.txt", "Source-list excerpt: existing raster plus proposed sine",
+           ["add_executable(reference_generator",
+            "  src/reference_generator_node.cpp",
+            "  # Other existing sources omitted here.",
+            "  src/generators/linear_path.cpp",
+            "  src/generators/arc_path.cpp",
+            "  src/generators/raster_path.cpp  # EXISTS",
+            "  src/generators/sine_path.cpp    # ADD",
+            ")",
+            "",
+            "# CMake includes sources; the node selects paths."],
+           {5: (GREEN, KEEP_BG), 6: (ORANGE, NEW_BG)})
+
+ax.text(.45, .66, "After edits", fontsize=11, weight="bold", color=BLUE)
+ax.text(1.85, .66, "Rebuild the package, source install/setup.bash, restart the generator, inspect and preview.",
+        fontsize=10.7, color=INK)
+ax.text(.45, .26, "Changing only declared parameter values on the command line needs no source edit or rebuild.",
+        fontsize=10.5, color=GRAY)
+save(fig, "reference_extension_file_edits")
