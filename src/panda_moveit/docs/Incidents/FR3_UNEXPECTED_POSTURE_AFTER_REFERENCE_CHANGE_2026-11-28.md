@@ -2,6 +2,9 @@
 
 **Date:** 2026-11-28 · **Result:** User confirmed the revised arc has the correct orientation. The original linear-path cause remains unconfirmed.
 
+
+（Redundant IK）
+
 ## Original case
 
 Singularity:
