@@ -158,7 +158,7 @@ RUN_DIR=$(mktemp -d "$HOME/fr3_experiments/evaluation/baseline_$(date +%Y%m%d_%H
 printf 'RUN_DIR=%q\n' "$RUN_DIR"
 ```
 
-If directory creation fails, stop. Copy the printed RUN_DIR assignment into T4 and T5; do not generate another timestamp.
+If directory creation fails, stop. T6 owns the experiment directory; T4 and T5 retrieve its path from the running logger in Section 7. Do not generate another timestamp in those terminals.
 
 ```bash
 ros2 launch panda_moveit experiment_evaluation.launch.py \
@@ -171,34 +171,60 @@ Keep T6 running. In T5 verify:
 ```bash
 ros2 node info /experiment_logger
 ros2 param get /experiment_logger use_sim_time
-wc -l "$RUN_DIR/baseline_measured.csv"
+ros2 param get /experiment_logger output_csv
 ```
 
-Require a growing CSV with more than one line, use_sim_time=true and a received/frozen reference. Restart recording in a fresh directory when changing reference.
+Use Section 7 to obtain the directory in T5 if needed. Require a growing CSV with more than one line, use_sim_time=true and a received/frozen reference. Restart recording in a fresh directory when changing reference.
 
 ## 7. Terminal 4 — Preview and execute
 
-Use the RUN_DIR copied from T6. Choose a new directory for each trial.
+### A. Synchronize experiment directory automatically
 
-### A. Preview
+Keep T6 recording and use the same ROS domain. Run in T4 (or T5) before previewing:
 
 ```bash
-ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo application:=baseline \
-  repeat_count:=1 execute:=false \
-  cost_csv_path:="$RUN_DIR/baseline_preview.csv"
+unset CSV RUN_DIR
+CSV=$(LC_ALL=C timeout 10s ros2 param get /experiment_logger output_csv \
+  | sed -n 's/^String value is: //p')
+
+if [[ "$CSV" == "$HOME/fr3_experiments/evaluation/"*/baseline_measured.csv \
+      && -f "$CSV" && -w "$(dirname -- "$CSV")" ]]; then
+  RUN_DIR=$(dirname -- "$CSV")
+  printf 'RUN_DIR=%s\n' "$RUN_DIR"
+  wc -l "$CSV"
+else
+  unset CSV RUN_DIR
+  echo "STOP: logger output path unavailable or invalid."
+fi
+```
+
+Require one intended logger, a valid printed directory and more than one CSV line. Confirm the row count grows and the reference is frozen. If the query fails or is ambiguous, stop; inspect the logger and domain or copy the exact T6 assignment manually. Never proceed with an empty RUN_DIR. See [shell/path debugging](../Debugging/README.md#81-missing-run_dir-across-terminals).
+
+### B. Preview
+
+```bash
+if [ -n "$RUN_DIR" ] && [ -d "$RUN_DIR" ] && [ -w "$RUN_DIR" ]; then
+  ros2 launch panda_moveit reference_tracking.launch.py \
+    profile:=fr3_gazebo application:=baseline \
+    repeat_count:=1 execute:=false \
+    cost_csv_path:="$RUN_DIR/baseline_preview.csv"
+else
+  echo "STOP: synchronize RUN_DIR first."
+fi
 ```
 
 Check 100% completion, valid sampled states and acceptable posture. Preview is not strict interpolated execution preflight.
 
-### B. Execute
+### C. Execute
 
-Only after preview passes, the logger is recording, and the simulation is isolated:
+Only after preview passes, the logger is recording, and the simulation is isolated. The guard also checks that the live logger still points to the same trial:
 
 ```bash
 if [ -n "$RUN_DIR" ] && [ -d "$RUN_DIR" ] \
   && [ -f "$RUN_DIR/baseline_measured.csv" ] \
   && [ "$(wc -l < "$RUN_DIR/baseline_measured.csv")" -gt 1 ] \
+  && [ -f "$RUN_DIR/baseline_preview.csv" ] \
+  && [ "$(LC_ALL=C timeout 10s ros2 param get /experiment_logger output_csv | sed -n 's/^String value is: //p')" = "$RUN_DIR/baseline_measured.csv" ] \
   && [ ! -e "$RUN_DIR/baseline_planned.csv" ] \
   && [ ! -e "$RUN_DIR/baseline_execution.log" ]; then
   (
@@ -222,7 +248,7 @@ grep -E 'TRAVERSAL|TCP error|completed|failed|ERROR' \
 
 Require endpoint verification and clean completion. Stop T6 with Ctrl+C after T4 finishes, before Return Home.
 
-### C. Repeat and compare applications
+### D. Repeat and compare applications
 
 ![Ping-pong traversal](../figures/fr3_ping_pong.svg)
 
@@ -241,7 +267,7 @@ Repeated execution saves per-cycle planned CSVs with _cycle_001, etc. Preserve e
 
 ## 8. Terminal 6 — Plot results
 
-After stopping the logger:
+After stopping the logger, reuse the original T6 shell (RUN_DIR remains set). In a new shell, restore the exact trial path manually; the stopped logger cannot answer parameter queries.
 
 ```bash
 CSV="$RUN_DIR/baseline_measured.csv"
@@ -316,6 +342,7 @@ Keep initial joint state, reference, model, scene, limits and controller setting
 | Sampled joint limit violation | Trajectory validation | Inspect position, velocity and acceleration; replan |
 | Stops at segment 1/2 | Execution / control | Check action servers, controller state and MoveIt logs |
 | Output exists or is empty | Evaluation / storage | Fresh RUN_DIR or unused nonempty CSV path |
+| Cannot open cost CSV | Shell / storage | [Synchronize RUN_DIR from the live logger](../Debugging/README.md#81-missing-run_dir-across-terminals) |
 | CSV has no measured data | Evaluation | Check logger, clock, feedback and row count |
 | FileNotFoundError | Analysis | Check exact CSV path |
 | Target comparison requires process window | Analysis | Supply verified --start and --end |
