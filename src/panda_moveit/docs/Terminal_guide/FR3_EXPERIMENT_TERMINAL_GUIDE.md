@@ -265,40 +265,88 @@ Repeated execution saves per-cycle planned CSVs with _cycle_001, etc. Preserve e
 
 **SCORING ONLY:** application weights evaluate planned trajectories; they do not yet optimize IK. Compare common metrics, not weighted totals across different objectives. For clamp tests, verify actual fixture geometry in the planning scene before planning.
 
-## 8. Terminal 6 — Plot results
+## 8. Terminal 6 — Plot results: overview first, zoom second
 
-After stopping the logger, reuse the original T6 shell (RUN_DIR remains set). In a new shell, restore the exact trial path manually; the stopped logger cannot answer parameter queries.
+Stop the logger after execution. Use the exact CSV for the selected trial. Offline plotting needs neither Gazebo nor a running ROS node.
+
+### A. Full-process overview
+
+For the current trial, use CSV="$RUN_DIR/baseline_measured.csv" in the original T6 shell. For an earlier trial, specify its saved path.
+
+**Example 1 — December 2, 14:59:41:**
 
 ```bash
-CSV="$RUN_DIR/baseline_measured.csv"
+CSV="$HOME/fr3_experiments/evaluation/baseline_20261202_145941_JYYPMY/baseline_measured.csv"
+
 wc -l "$CSV"
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
-  "$CSV" --out-dir "$RUN_DIR/plots"
-xdg-open "$RUN_DIR/plots"
-cat "$RUN_DIR/plots/summary.txt"
+  "$CSV" \
+  --out-dir "${CSV%.csv}_full"
+
+xdg-open "${CSV%.csv}_full"
 ```
 
-Install python3-matplotlib if missing. For an older trial, set CSV to its exact file and use a separate output directory (no new motion required):
+**Example 2 — December 2, 14:56:28:**
 
 ```bash
-CSV="$HOME/fr3_experiments/evaluation/baseline_measured_05.csv"
+CSV="$HOME/fr3_experiments/evaluation/baseline_20261202_145628_xVT0Ix/baseline_measured.csv"
+
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
-  "$CSV" --out-dir "${CSV%.csv}_plots"
+  "$CSV" \
+  --out-dir "${CSV%.csv}_full"
+
+xdg-open "${CSV%.csv}_full"
 ```
 
-### Target-speed evaluation
+Inspect the full TCP speed, joint velocity, acceleration, singularity and error curves. Identify motion intervals, stationary periods and rapid changes. Install python3-matplotlib if missing.
 
-First plot the full recording. Identify the processing interval using measured TCP positions and synchronized execution evidence, then compare against 10 mm/s:
+### B. Zoom into a selected time interval
+
+Return to the same CSV used for the first overview. The following example selects elapsed simulation time 590–620 s, a 30 s window. Confirm the interval exists in that recording and contains the event of interest.
 
 ```bash
-read -r -p "Verified process start and end (simulation seconds): " START END
+CSV="$HOME/fr3_experiments/evaluation/baseline_20261202_145941_JYYPMY/baseline_measured.csv"
+PLOT_DIR="${CSV%.csv}_zoom_590_620"
+
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
-  "$RUN_DIR/baseline_measured.csv" \
-  --out-dir "$RUN_DIR/process_plots" \
-  --start "$START" --end "$END" --target-mm-s 10
+  "$CSV" \
+  --out-dir "$PLOT_DIR" \
+  --start 590 \
+  --end 620
+
+xdg-open "$PLOT_DIR"
 ```
 
-Both time bounds are mandatory with a nonnegative target. The target is an evaluation reference, not a commanded speed. Exclude approach, pause and return-home phases; distinguish steady speed from acceleration/deceleration. V1 has no automatic phase segmentation.
+Use zoomed plots to examine speed spikes, rapid joint changes, low singular values and small joint margins. The window is user-selected, not automatically identified as the machining phase.
+
+### C. Compare with the target TCP speed
+
+If the selected 590–620 s interval is verified to be the relevant process/steady-speed window, add the target-speed argument:
+
+```bash
+CSV="$HOME/fr3_experiments/evaluation/baseline_20261202_145941_JYYPMY/baseline_measured.csv"
+PLOT_DIR="${CSV%.csv}_zoom_590_620"
+
+python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
+  "$CSV" \
+  --out-dir "$PLOT_DIR" \
+  --start 590 \
+  --end 620 \
+  --target-mm-s 10
+
+xdg-open "$PLOT_DIR"
+cat "$PLOT_DIR/summary.txt"
+```
+
+| Parameter | Purpose |
+| --- | --- |
+| --out-dir | Separate output directory for each view |
+| --start / --end | Elapsed simulation time in seconds |
+| --target-mm-s 10 | Compare against 10 mm/s; does not command robot speed |
+
+Both time bounds are mandatory for target comparison. If the zoom includes approach, pause or return-home motion, choose a narrower verified processing interval before computing speed RMSE. V1 does not automatically segment motion phases. Use a separate output directory if preserving the earlier zoom plots.
+
+The two CSV paths and the 590–620 s example were supplied by the user. Their contents and phase boundaries have not been independently verified.
 
 ### Baseline observation
 
@@ -324,8 +372,8 @@ evaluation/baseline_<timestamp>_<suffix>/
 ├── baseline_measured.csv
 ├── baseline_execution.log
 ├── baseline_logger.log
-├── plots/
-└── process_plots/     # optional
+├── baseline_measured_full/
+└── baseline_measured_zoom_590_620/  # example zoom
 ```
 
 ![Repeatable experiment protocol](../figures/fr3_experiment_cycle.svg)
