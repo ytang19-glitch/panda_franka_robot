@@ -42,6 +42,48 @@ $$
 
 This is the minimum-norm solution for a feasible twist; the norm identity applies at full row rank. Near singularity, motion along the weakest left singular vector requires large joint velocities. At exact singularity the lost direction is unattainable, and the pseudoinverse does not invert zero singular values.
 
+**Definition of variables**
+
+| Symbol | Meaning | Physical interpretation |
+|---|---|---|
+| $q$ | Joint configuration | Seven FR3 joint angles |
+| $\dot q$ | Joint velocity vector | Joint rotational speeds |
+| $v$ | Cartesian twist | Desired TCP linear and angular velocity |
+| $J(q)$ | Jacobian | Maps joint velocity to Cartesian twist |
+| $J^\dagger(q)$ | Jacobian pseudoinverse | Maps a feasible twist to minimum-norm joint velocity |
+| $\sigma_{\min}(J)$ | Minimum singular value | Mobility in the weakest Cartesian direction |
+| $\|J^\dagger\|_2$ | Spectral norm | Worst-case joint velocity amplification |
+
+**Numerical example (illustrative, using a consistently scaled Jacobian)**
+
+| Minimum singular value | Worst-case amplification |
+|---:|---:|
+| 1.0 | 1 |
+| 0.1 | 10 |
+| 0.01 | 100 |
+| 0.001 | 1,000 |
+
+For a fixed scaling convention and full row rank:
+
+$$
+\sigma_{\min}(J)\rightarrow 0^+
+\quad\Rightarrow\quad
+\|J^\dagger\|_2\rightarrow\infty
+$$
+
+If the desired twist is aligned with the weakest left singular vector $u_{\min}$, then
+
+$$
+v=a u_{\min},\qquad \|\dot q\|_2=\frac{|a|}{\sigma_{\min}(J)}
+$$
+
+Thus, a tenfold decrease in the minimum singular value produces a tenfold increase in the minimum joint-speed norm required for the same twist magnitude along that direction. Not every motion direction experiences this amplification.
+
+**Engineering significance for surfacing:** Even a small TCP velocity may require excessive joint velocities near singularity, potentially violating joint-speed limits, forcing TCP slowdown, or preventing trajectory completion. Monitoring the minimum singular value and predicted joint velocities during planning helps identify these configurations before execution. Configuration switching may also occur in numerical IK, but is not guaranteed by the amplification formula alone.
+
+The numerical values above are examples, not experimentally validated FR3 thresholds. At exact singularity, lost motion directions cannot be achieved; the pseudoinverse does not produce infinite joint velocities.
+
+
 ## 3. Why extension matters: planar example
 
 For a two-link position task with link lengths \(l_1,l_2\):
