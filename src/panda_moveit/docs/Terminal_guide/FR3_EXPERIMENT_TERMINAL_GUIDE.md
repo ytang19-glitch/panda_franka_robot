@@ -8,7 +8,7 @@ For the longer, lower path associated with an unusual arm posture, see the [2026
 
 ![Figure 1 — FR3 five-terminal architecture and repeatable experiment cycle](../figures/fr3_experiment_workflow.svg)
 
-*Figure 1. Panel A shows terminal responsibilities, command paths and measured feedback. Panel B shows the experimental reset and repetition cycle. The diagram describes the local development setup; the version requirements below still apply.*
+*Figure 1. Core five-terminal workflow. Terminal 6, added below, independently records measured joint-state data and generates plots. Panel B shows the experimental reset and repetition cycle.*
 
 | Terminal | Module | Lifetime |
 | --- | --- | --- |
@@ -16,7 +16,8 @@ For the longer, lower path associated with an unusual arm posture, see the [2026
 | 2 | MoveIt | Keep running |
 | 3 | Reference Generator | Keep running |
 | 4 | Reference Tracker | One invocation per experiment |
-| 5 | Return Home and diagnostics | As needed |
+| 5 | Return Home and diagnostics | As needed; no concurrent motion |
+| 6 | Experimental Evaluation and offline plotting | Start logger before Terminal 4 executes; plot after stopping logger |
 
 **Version boundary:** Commit `48459f3` synchronized the V4 tracker, Return Home and automatic-controller launch to main. Rebuild and source the correct workspace; verify the installed executable and launch arguments before execution. Source availability is not proof of successful compilation or repeated motion.
 
@@ -34,7 +35,7 @@ export GZ_IP=127.0.0.1
 cd ~/panda_franka_robot
 ```
 
-The discovery and Gazebo network settings above are intended for the local single-computer simulation setup. Apply consistently before starting processes. Do not use this environment for real FR3 communication.
+The discovery and Gazebo network settings above are intended for the local single-computer simulation setup. Apply consistently before starting processes, including every newly opened diagnostic or evaluation terminal. Do not use this environment for real FR3 communication. An unset ROS_DOMAIN_ID normally selects domain 0, not domain 10. Exporting variables in a new shell does not change already-running nodes.
 
 After installing or changing local source files, rebuild before running experiments:
 
@@ -185,9 +186,9 @@ ros2 launch panda_moveit reference_tracking.launch.py \
   repeat_count:=2 execute:=false
 ```
 
-Preview displays the first traversal only. Check Cartesian completion (100%), collision/limit validation and TCP orientation. Each subsequent execution is independently planned and validated; the preview is not a guarantee of execution success.
+Preview displays the first traversal only. Check Cartesian completion (100%), available planning metrics and TCP orientation. The strict interpolated execution preflight occurs when execution is requested. Each execution is independently planned and validated; the preview is not a guarantee of execution success. For measured evaluation, start Terminal 6 and confirm that its CSV contains data BEFORE running any execute:=true command.
 
-### B. Two traversals (one round trip)
+### B. Four traversals (two round trips)
 
 After the preview succeeds and the simulation is isolated:
 
@@ -211,7 +212,7 @@ The intended V4 behavior is to replan each traversal from fresh measured states,
 
 ### C. Ten baseline traversals (five round trips)
 
-After two traversals have passed, return Home using Terminal 5, verify the starting state, and preview again:
+After the preceding finite repetition test has passed, return Home using Terminal 5, verify the starting state, and preview again:
 
 ```bash
 ros2 launch panda_moveit reference_tracking.launch.py \
@@ -308,7 +309,144 @@ ls -lh /tmp/fr3_repeat_*.csv
 
 V4 is intended to save per-traversal planned-cost CSVs when a path is supplied; verify the actual generated filenames and headers before analysis.
 
-## 8. Repeatable experimental protocol
+## 8. Terminal 6 — Experimental Evaluation and Data Analysis
+
+### A. Open a new terminal and source the simulation environment FIRST
+
+Keep Terminals 1–3 running. Disconnect the physical FR3 and stop the bridge to the real-robot domain. Do not run another motion client.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ~/franka_ros2_ws_jazzy/install/setup.bash
+source ~/panda_franka_robot/install/setup.bash
+
+export ROS_DOMAIN_ID=10
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+export GZ_IP=127.0.0.1
+
+cd ~/panda_franka_robot
+```
+
+Verify the domain and data sources before recording:
+
+```bash
+echo "ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
+echo "ROS_AUTOMATIC_DISCOVERY_RANGE=$ROS_AUTOMATIC_DISCOVERY_RANGE"
+ros2 node list
+ros2 topic info /joint_states --verbose
+ros2 topic echo /clock --once
+ros2 topic echo /joint_states --once --field header
+ros2 pkg executables panda_moveit
+ros2 launch panda_moveit experiment_evaluation.launch.py --show-args
+```
+
+Expected: domain 10, LOCALHOST discovery, the intended Gazebo joint-state source, advancing simulation time, and the installed experiment_logger executable. Verify the path publisher is also present in this domain. If /clock is absent or the graph contains the physical FR3 hardware interface, stop and correct the environment before proceeding.
+
+**Local-version prerequisite:** Evaluation V1 has been built and used successfully on the user's Ubuntu workspace. At the time of this documentation update, the evaluation launch and plotting script are not present in the checked GitHub main tree. Install the local Evaluation V1 files and build the package first if they are missing; this documentation update does not upload those source files.
+
+### B. Start recording measured data in Terminal 6
+
+The logger is an independent, read-only ROS 2 node. It records measured joint states and computes TCP and Jacobian metrics. Start it BEFORE motion so the entire trial is captured. Select a fresh trial number; the example below uses 05. Do not overwrite existing measurements.
+
+```bash
+mkdir -p ~/fr3_experiments/evaluation
+
+ros2 launch panda_moveit experiment_evaluation.launch.py \
+  output_csv:="$HOME/fr3_experiments/evaluation/baseline_measured_05.csv" \
+  2>&1 | tee "$HOME/fr3_experiments/evaluation/baseline_logger_05.log"
+```
+
+Keep Terminal 6 running. In an idle Terminal 5 (or another diagnostic terminal with the same sourced environment), verify recording before executing:
+
+```bash
+ros2 node info /experiment_logger
+ros2 param get /experiment_logger use_sim_time
+wc -l ~/fr3_experiments/evaluation/baseline_measured_05.csv
+```
+
+The CSV must have more than one line and its row count should increase as simulation time advances. A header alone is not measured data. Also check the logger reports that the reference is received/frozen; reference-dependent fields can be NaN before that happens. Restart the logger with a new file after changing the reference.
+
+### C. Execute and record simultaneously — return to Terminal 4
+
+Keep Terminal 6 recording. Use a previously verified feasible reference and preview first:
+
+```bash
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo application:=baseline \
+  repeat_count:=1 execute:=false
+```
+
+Only after a successful preview, in isolated simulation with no other motion owner, request one traversal:
+
+```bash
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo \
+  application:=baseline \
+  repeat_count:=1 \
+  execute:=true \
+  cost_csv_path:="$HOME/fr3_experiments/evaluation/baseline_planned_05.csv" \
+  2>&1 | tee "$HOME/fr3_experiments/evaluation/baseline_execution_05.log"
+```
+
+Check the execution result and endpoint verification. If planning or execution preflight fails, preserve the failure log; do not bypass validation. A planned CSV is not proof of execution success.
+
+After Terminal 4 finishes, return to Terminal 6 and stop the logger with Ctrl+C. Only then plot the recorded data. Do not execute Return Home until the trial is finished; otherwise reset motion will be mixed into the measurements.
+
+### D. Terminal 6 — inspect and plot
+
+```bash
+cd ~/fr3_experiments/evaluation
+ls -lh
+wc -l baseline_measured_05.csv
+head -n 3 baseline_measured_05.csv
+```
+
+```bash
+python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
+  ~/fr3_experiments/evaluation/baseline_measured_05.csv \
+  --out-dir ~/fr3_experiments/evaluation/baseline_plots_05 \
+  --target-mm-s 10
+```
+
+```bash
+xdg-open ~/fr3_experiments/evaluation/baseline_plots_05
+cat ~/fr3_experiments/evaluation/baseline_plots_05/summary.txt
+```
+
+Install python3-matplotlib if it is missing. For the already-recorded December 1 trial, use the existing file instead (no new motion required):
+
+```bash
+python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
+  ~/fr3_experiments/evaluation/baseline_measured_04.csv \
+  --out-dir ~/fr3_experiments/evaluation/baseline_plots_04 \
+  --target-mm-s 10
+```
+
+| Output | Meaning |
+| --- | --- |
+| baseline_planned_05.csv | Planned cost terms and planned trajectory metrics |
+| baseline_execution_05.log | Execution status and endpoint checks |
+| baseline_measured_05.csv | Measured joint-state time series and derived TCP/Jacobian metrics |
+| baseline_logger_05.log | Logger diagnostics |
+| baseline_plots_05/ | Offline figures and summary |
+
+10 mm/s is an evaluation target, not a command to the current trajectory planner. Use the plotting script's --start and --end arguments to select an experimentally identified process or steady-speed interval. Evaluation V1 does not automatically segment approach, process, pause and return-home motion. Its path error is geometric rather than a time-synchronized tracking error. Do not treat the complete recording's mean speed as the processing speed.
+
+### E. Evidence and troubleshooting
+
+The user reported on December 1 that baseline_measured_04.csv contained 3,755 lines including its header (3,754 data samples, approximately 2.8 MB). The first two sample timestamps differ by 0.01 s (100 Hz for that interval). Initial reference-dependent fields were NaN, so verify later samples before drawing conclusions about path/orientation tracking.
+
+| Symptom | Check |
+| --- | --- |
+| FileNotFoundError | Verify output path, trial number and logger startup |
+| CSV has no measured data | Check row count, logger discovery, joint-state feedback and simulation clock |
+| ROS_DOMAIN_ID unset / SUBNET | Source environment and export domain 10 / LOCALHOST in the new terminal |
+| Reference errors are NaN | Verify the path publisher and frozen reference; inspect later samples |
+| No acceleration at first sample | Expected when finite differences need a previous velocity sample |
+
+The previously observed empty CSV was followed by successful recording after the simulation environment was corrected and the logger was launched before execution. The earlier diagnostic terminal had no ROS_DOMAIN_ID set and did not discover /clock or /experiment_logger. This establishes the importance of checking both environment and recording order; it does not prove which filter rejected every earlier sample.
+
+## 9. Repeatable experimental protocol
 
 ![Repeatable FR3 experiment protocol](../figures/fr3_experiment_cycle.svg)
 
@@ -323,7 +461,7 @@ V4 is intended to save per-traversal planned-cost CSVs when a path is supplied; 
 
 Record path completion, measured TCP and joint error, minimum singular value, joint-limit margin, clearance, motion duration and failures. Preserve the distinction between measured and planned metrics. Restart the simulation if a trial changes the physical scene or other state that Return Home does not reset.
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 See the [illustrated posture and orientation incident](../Incidents/FR3_UNEXPECTED_POSTURE_AFTER_REFERENCE_CHANGE_2026-11-28.md) if the arm folds or the tool rotates unexpectedly after changing the reference target.
 
@@ -340,6 +478,6 @@ See the [illustrated posture and orientation incident](../Incidents/FR3_UNEXPECT
 | return_home unavailable | Local Return Home module not installed |
 | No cost-dependent trajectory change | Expected for scoring-only tracker |
 
-**Validation:** The commands document the local development setup and were not executed on the target Ubuntu machine in this documentation update. No source code, controller parameters or launch files are modified by this guide. Repeated execution and Return Home need local compilation and Gazebo validation before use.
+**Validation:** The December 1 measured CSV evidence was supplied by the user. The newly documented commands were not rerun on the target Ubuntu machine during this documentation update. No source code, controller parameters or launch files were modified. Verify installed versions and individual trial results.
 
 
