@@ -2,12 +2,7 @@
 
 **Date:** 2026-11-28 · **Result:** User confirmed the revised arc has the correct orientation. The original linear-path cause remains unconfirmed.
 
-
-（Redundant IK）
-
 ## Original case
-
-Singularity:
 
 The longer linear reference produced an unusual folded arm posture.
 
@@ -77,13 +72,75 @@ For explicit arc settings, replace the three `goal_*` arguments with:
 
 ## Why the posture can look different
 
-![Same TCP pose and different arm configurations; orientation diagnostic](../figures/fr3_posture_orientation_diagnosis.svg)
+Both references command the same TCP quaternion, but their starting points, shapes and lengths differ. The following mechanisms are plausible, not confirmed root causes.
 
-*Figure 3. Conceptual arm sketches and diagnostic branches; not computed FR3 configurations.*
+### 1. Redundant inverse kinematics (IK)
 
-`reference_generator` defines the desired TCP path. `reference_tracker` and MoveIt choose the joint motion. A 7-DOF arm can change elbow and wrist configuration while keeping the same TCP orientation.
+The FR3 has seven joints for a six-dimensional TCP pose task. At a regular configuration:
 
-Both commands request the same quaternion. The arc changes the path shape, starting position and travel distance, so this working result does not isolate the cause of the earlier posture. An awkward arm configuration alone does not prove a TCP orientation error.
+```math
+J(\mathbf q)\in\mathbb R^{6\times7},\qquad
+\operatorname{rank}(J)=6,\qquad
+\dim\ker(J)=7-6=1.
+```
+
+Different joint configurations can therefore realize the same TCP pose:
+
+```math
+\mathbf q_A\ne\mathbf q_B,\qquad T(\mathbf q_A)=T(\mathbf q_B).
+```
+
+![Same TCP pose with different arm configurations](../figures/fr3_posture_orientation_diagnosis.svg)
+
+*Figure 3. Conceptual posture comparison and diagnostic logic; not computed FR3 IK solutions.*
+
+The general differential IK solution for a feasible TCP twist is
+
+```math
+\dot{\mathbf q}
+=\underbrace{J^\dagger\mathbf v}_{\text{TCP motion}}
++\underbrace{(I_7-J^\dagger J)\mathbf z}_{\text{Null-space motion}}.
+```
+
+Here, $J^\dagger$ is the Moore–Penrose pseudoinverse, $\mathbf v$ is the TCP twist, and $\mathbf z\in\mathbb R^7$ selects secondary joint motion. Since
+
+```math
+J(I_7-J^\dagger J)=0,
+```
+
+the second term changes the joint posture without changing the instantaneous TCP twist. A pose-valid IK solution may therefore have an undesirable elbow or wrist configuration. The longer, low-height linear path may expose unfavorable configurations that the short arc does not encounter.
+
+### 2. Near-singularity (possible contributor)
+
+```math
+\mathbf v=J\dot{\mathbf q},\qquad
+\|J^\dagger\|_2=\frac{1}{\sigma_{\min}(J)}
+\quad (\operatorname{rank}J=6).
+```
+
+As the smallest singular value approaches zero, TCP motion along the weakest task-space direction requires increasingly large joint velocities. This can compromise constant surfacing speed or cause joint-limit violations. A folded posture alone does **not** establish a singularity. Check the singular values using a consistent translational/rotational scaling.
+
+### 3. Cost evaluation instead of active optimization
+
+In V4, the [tracker](../../src/reference_tracker.cpp#L398-L477) scores the planned trajectory after planning. These scores do not yet select the IK configuration. A proposed posture-aware IK objective is
+
+```math
+\begin{aligned}
+\mathbf q_k^*=\arg\min_{\mathbf q}\;&
+w_s C_{\mathrm{sing}}(\mathbf q)
++w_l C_{\mathrm{limit}}(\mathbf q)
++w_c C_{\mathrm{clearance}}(\mathbf q)\\
+&+w_p\|\mathbf q-\mathbf q_{\mathrm{preferred}}\|^2
++w_d\|\mathbf q-\mathbf q_{k-1}\|^2\\
+\text{s.t.}\;&T(\mathbf q)=T_{\mathrm{ref},k},\\
+&\mathbf q_{\min}\leq\mathbf q\leq\mathbf q_{\max},\\
+&d_{\mathrm{collision}}(\mathbf q)\geq d_{\mathrm{safe}}.
+\end{aligned}
+```
+
+This is a proposed waypoint-level formulation, not an implemented fix; trajectory-level velocity, acceleration and continuous collision checks are also required.
+
+The [approach planner](../../src/reference_tracker.cpp#L225-L263) uses setPoseTarget without imposing constant TCP orientation along the approach. Separately check planned versus measured TCP pose to rule out tracking or frame mismatch.
 
 ### Mechanisms in the current V4 implementation
 
