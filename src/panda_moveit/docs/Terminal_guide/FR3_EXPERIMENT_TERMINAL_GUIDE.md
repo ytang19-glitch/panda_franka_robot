@@ -404,8 +404,7 @@ head -n 3 baseline_measured_05.csv
 ```bash
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
   ~/fr3_experiments/evaluation/baseline_measured_05.csv \
-  --out-dir ~/fr3_experiments/evaluation/baseline_plots_05 \
-  --target-mm-s 10
+  --out-dir ~/fr3_experiments/evaluation/baseline_plots_05
 ```
 
 ```bash
@@ -418,8 +417,7 @@ Install python3-matplotlib if it is missing. For the already-recorded December 1
 ```bash
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
   ~/fr3_experiments/evaluation/baseline_measured_04.csv \
-  --out-dir ~/fr3_experiments/evaluation/baseline_plots_04 \
-  --target-mm-s 10
+  --out-dir ~/fr3_experiments/evaluation/baseline_plots_04
 ```
 
 | Output | Meaning |
@@ -430,7 +428,72 @@ python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
 | baseline_logger_05.log | Logger diagnostics |
 | baseline_plots_05/ | Offline figures and summary |
 
-10 mm/s is an evaluation target, not a command to the current trajectory planner. Use the plotting script's --start and --end arguments to select an experimentally identified process or steady-speed interval. Evaluation V1 does not automatically segment approach, process, pause and return-home motion. Its path error is geometric rather than a time-synchronized tracking error. Do not treat the complete recording's mean speed as the processing speed.
+### D.1. Select the processing interval before target-speed comparison
+
+The full-recording commands above intentionally omit `--target-mm-s`. The local plotting script rejects a target comparison unless both `--start` and `--end` are supplied:
+
+```text
+plot_experiment.py: error: Target comparison requires a manually verified process window
+(--start and --end) and nonnegative target
+```
+
+This is an analysis-layer input validation, not a failure of Gazebo, motion execution or the CSV logger. First generate the full recording plots. Then identify the actual process segment using the reference, measured TCP positions and execution/phase evidence. Do not infer the segment solely from a flat speed trace or compare wall-clock log timestamps directly with elapsed simulation seconds.
+
+**December 2 baseline observation — TCP speed**
+
+![Approximate TCP speed trace reconstructed from the user's December 2 screenshot](../figures/fr3_baseline_tcp_speed_2026-12-02.svg)
+
+*Figure. Trace reconstructed from the visible user-provided speed plot (not the original CSV or a new simulation). Time boundaries and speeds are approximate visual readings.*
+
+| Elapsed simulation time | Approximate observed speed | Interpretation |
+| --- | --- | --- |
+| 0–7.7 s | Near zero | Stationary interval |
+| 7.7–8.5 s | Transient with peak near 800 mm/s | Investigate; possible approach or feedback transient |
+| 8.5–10.9 s | About 100–110 mm/s, with brief dips | First moving plateau; candidate approach or process segment |
+| 10.9–12.3 s | Deceleration to zero and brief stop | Transition / settling candidate |
+| 12.3–15.0 s | Accelerates, plateaus near 85 mm/s, then stops | Second moving segment; possible Cartesian process |
+| 15–30 s | Near zero | Stationary interval |
+
+The second plateau around 13.1–14.1 s is a **candidate** steady-speed evaluation window. The exact approach/process boundaries cannot be established from the speed image alone. Verify against the corresponding measured TCP path and execution evidence before using it. The 800 mm/s spike should not be discarded or labeled a controller fault without checking the underlying samples.
+
+**Terminal 6 — inspect the recorded samples around the spike and plateaus:**
+
+```bash
+cd ~/fr3_experiments/evaluation
+python3 - <<'PY'
+import csv
+import math
+
+with open("baseline_measured_05.csv", newline="") as f:
+    rows = list(csv.DictReader(f))
+valid = [r for r in rows if math.isfinite(float(r["tcp_speed_m_s"]))]
+for r in sorted(valid, key=lambda r: float(r["tcp_speed_m_s"]), reverse=True)[:5]:
+    print("t_s =", r["time_s"],
+          "speed_mm_s =", 1000 * float(r["tcp_speed_m_s"]),
+          "velocity_source =", r["velocity_source"],
+          "position_m =", [r[k] for k in ("tcp_x_m", "tcp_y_m", "tcp_z_m")])
+PY
+```
+
+Compare reported Jacobian-based speed with timestamped TCP position differences, planned/controller velocity and the joint velocity curves. The first and second plateaus are approximately 10–11 and 8.5 times a 10 mm/s target respectively; if a plateau is verified to be the processing interval, the current baseline does not meet that target. No exact RMSE or peak magnitude is established without the CSV.
+
+**Terminal 6 — compare only a verified interval:**
+
+```bash
+read -r -p "Enter verified process start and end (elapsed simulation seconds): " START END
+
+python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
+  ~/fr3_experiments/evaluation/baseline_measured_05.csv \
+  --out-dir ~/fr3_experiments/evaluation/baseline_process_05 \
+  --start "$START" --end "$END" \
+  --target-mm-s 10
+```
+
+For this image, 13.1 and 14.1 are illustrative candidate bounds only, not verified phase timestamps. Use the correct interval for the actual recording. Select comparable windows for different trials and also retain the full recording to document acceleration/deceleration and any speed spikes.
+
+The target is an evaluation reference, **not** a command that sets the current robot speed. For measured joint velocities, TCP speed is computed as the norm of the translational Jacobian times joint velocity, $v=\|J_v(q)\dot q\|_2$. The target-speed RMSE is $\sqrt{\frac{1}{N}\sum_{k=1}^{N}(v_k-v_{\mathrm{target}})^2}$, using consistent units and the verified window. The current joint-limit-based MoveIt time parameterization does not guarantee constant TCP speed. A future Cartesian-speed-aware timing module must respect joint velocity/acceleration, pose tracking and collision constraints and pass the existing preflight checks.
+
+Evaluation V1 does not automatically segment approach, process, pause and return-home motion. Its path error is geometric rather than a time-synchronized tracking error. Do not treat the complete recording's mean speed as the processing speed.
 
 ### E. Evidence and troubleshooting
 
@@ -440,6 +503,7 @@ The user reported on December 1 that baseline_measured_04.csv contained 3,755 li
 | --- | --- |
 | FileNotFoundError | Verify output path, trial number and logger startup |
 | CSV has no measured data | Check row count, logger discovery, joint-state feedback and simulation clock |
+| Target comparison requires a manually verified process window | Plot without a target first; then supply both --start and --end with a nonnegative --target-mm-s |
 | ROS_DOMAIN_ID unset / SUBNET | Source environment and export domain 10 / LOCALHOST in the new terminal |
 | Reference errors are NaN | Verify the path publisher and frozen reference; inspect later samples |
 | No acceleration at first sample | Expected when finite differences need a previous velocity sample |
@@ -478,6 +542,6 @@ See the [illustrated posture and orientation incident](../Incidents/FR3_UNEXPECT
 | return_home unavailable | Local Return Home module not installed |
 | No cost-dependent trajectory change | Expected for scoring-only tracker |
 
-**Validation:** The December 1 measured CSV evidence was supplied by the user. The newly documented commands were not rerun on the target Ubuntu machine during this documentation update. No source code, controller parameters or launch files were modified. Verify installed versions and individual trial results.
+**Validation:** The December 1 measured CSV excerpt and December 2 speed screenshot were supplied by the user. The full December 2 CSV was not available; the displayed trace is a screenshot-derived approximation, not a new experimental result. The newly documented commands were not rerun on the target Ubuntu machine during this documentation update. No source code, controller parameters or launch files were modified. Verify installed versions and individual trial results.
 
 
