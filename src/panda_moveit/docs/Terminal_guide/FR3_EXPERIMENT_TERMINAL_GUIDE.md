@@ -344,89 +344,144 @@ Expected: domain 10, LOCALHOST discovery, the intended Gazebo joint-state source
 
 **Local-version prerequisite:** Evaluation V1 has been built and used successfully on the user's Ubuntu workspace. At the time of this documentation update, the evaluation launch and plotting script are not present in the checked GitHub main tree. Install the local Evaluation V1 files and build the package first if they are missing; this documentation update does not upload those source files.
 
-### B. Start recording measured data in Terminal 6
+### B. Terminal 6 — Start a new experiment with a unique output directory
 
-The logger is an independent, read-only ROS 2 node. It records measured joint states and computes TCP and Jacobian metrics. Start it BEFORE motion so the entire trial is captured. Select a fresh trial number; the example below uses 05. Do not overwrite existing measurements.
+The logger is an independent, read-only ROS 2 node. Start it **before motion**, after sourcing the simulation environment and verifying the reference publisher. The logger refuses an empty output path or an existing output file to protect previous experiments.
+
+**Recommended:** create a fresh timestamped directory for each experiment. A random suffix from mktemp also prevents conflicts if two directories are created in the same second. Use the same directory in every terminal for this trial.
 
 ```bash
-mkdir -p ~/fr3_experiments/evaluation
+mkdir -p "$HOME/fr3_experiments/evaluation"
 
-ros2 launch panda_moveit experiment_evaluation.launch.py \
-  output_csv:="$HOME/fr3_experiments/evaluation/baseline_measured_05.csv" \
-  2>&1 | tee "$HOME/fr3_experiments/evaluation/baseline_logger_05.log"
+RUN_DIR=$(mktemp -d "$HOME/fr3_experiments/evaluation/baseline_$(date +%Y%m%d_%H%M%S)_XXXXXX")
+
+printf 'RUN_DIR=%q\n' "$RUN_DIR"
 ```
 
-Keep Terminal 6 running. In an idle Terminal 5 (or another diagnostic terminal with the same sourced environment), verify recording before executing:
+Copy the printed RUN_DIR assignment into Terminal 4 and, if needed, Terminal 5. Do not generate another timestamp in those terminals. If mktemp fails, stop rather than starting the logger.
+
+```bash
+ros2 launch panda_moveit experiment_evaluation.launch.py \
+  output_csv:="$RUN_DIR/baseline_measured.csv" \
+  2>&1 | tee "$RUN_DIR/baseline_logger.log"
+```
+
+Keep Terminal 6 running. In an idle Terminal 5 (with the same environment from Section 2 and the copied RUN_DIR assignment), check:
 
 ```bash
 ros2 node info /experiment_logger
 ros2 param get /experiment_logger use_sim_time
-wc -l ~/fr3_experiments/evaluation/baseline_measured_05.csv
+wc -l "$RUN_DIR/baseline_measured.csv"
 ```
 
-The CSV must have more than one line and its row count should increase as simulation time advances. A header alone is not measured data. Also check the logger reports that the reference is received/frozen; reference-dependent fields can be NaN before that happens. Restart the logger with a new file after changing the reference.
+The CSV must contain more than one line and its row count should increase as simulation time advances. Verify the reference is received/frozen before motion; reference-dependent fields can be NaN before this happens. Restart the logger in a new directory after changing the reference.
 
-### C. Execute and record simultaneously — return to Terminal 4
+### C. Terminal 4 — Execute while Terminal 6 records
 
-Keep Terminal 6 recording. Use a previously verified feasible reference and preview first:
+Paste the RUN_DIR assignment printed by Terminal 6 into this shell. Check the selected recording:
+
+```bash
+echo "$RUN_DIR"
+ls -lh "$RUN_DIR"
+wc -l "$RUN_DIR/baseline_measured.csv"
+```
+
+Keep the logger running. Use a previously verified feasible reference and preview first:
 
 ```bash
 ros2 launch panda_moveit reference_tracking.launch.py \
   profile:=fr3_gazebo application:=baseline \
-  repeat_count:=1 execute:=false
+  repeat_count:=1 execute:=false \
+  cost_csv_path:="$RUN_DIR/baseline_preview.csv"
 ```
 
-Only after a successful preview, in isolated simulation with no other motion owner, request one traversal:
+Only after a successful preview, in isolated simulation with no competing motion owner and with measured data recording, execute one traversal. The check below also prevents accidentally reusing a directory that already contains execution output.
 
 ```bash
-ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo \
-  application:=baseline \
-  repeat_count:=1 \
-  execute:=true \
-  cost_csv_path:="$HOME/fr3_experiments/evaluation/baseline_planned_05.csv" \
-  2>&1 | tee "$HOME/fr3_experiments/evaluation/baseline_execution_05.log"
+if [ -n "$RUN_DIR" ] && [ -d "$RUN_DIR" ] \
+  && [ -f "$RUN_DIR/baseline_measured.csv" ] \
+  && [ "$(wc -l < "$RUN_DIR/baseline_measured.csv")" -gt 1 ] \
+  && [ ! -e "$RUN_DIR/baseline_planned.csv" ] \
+  && [ ! -e "$RUN_DIR/baseline_execution.log" ]; then
+  (
+    set -o pipefail
+    ros2 launch panda_moveit reference_tracking.launch.py \
+      profile:=fr3_gazebo \
+      application:=baseline \
+      repeat_count:=1 \
+      execute:=true \
+      cost_csv_path:="$RUN_DIR/baseline_planned.csv" \
+      2>&1 | tee "$RUN_DIR/baseline_execution.log"
+  )
+else
+  echo "Check RUN_DIR, measured CSV and existing outputs; do not execute."
+fi
 ```
 
-Check the execution result and endpoint verification. If planning or execution preflight fails, preserve the failure log; do not bypass validation. A planned CSV is not proof of execution success.
-
-After Terminal 4 finishes, return to Terminal 6 and stop the logger with Ctrl+C. Only then plot the recorded data. Do not execute Return Home until the trial is finished; otherwise reset motion will be mixed into the measurements.
-
-### D. Terminal 6 — inspect and plot
+The file check is not a substitute for verifying the logger is still running, the simulated robot is stationary before dispatch, the preview is valid and no competing controller or real-robot bridge is active. Inspect execution and endpoint results:
 
 ```bash
-cd ~/fr3_experiments/evaluation
-ls -lh
-wc -l baseline_measured_05.csv
-head -n 3 baseline_measured_05.csv
+grep -E 'TRAVERSAL|TCP error|completed|failed|ERROR' \
+  "$RUN_DIR/baseline_execution.log"
 ```
+
+Preserve failed trials and do not bypass preflight checks. A planned CSV alone does not prove execution success. After Terminal 4 finishes, stop the logger in Terminal 6 with Ctrl+C. Do not run Return Home until recording ends.
+
+### D. Terminal 6 — Inspect and plot the same experiment
+
+The original Terminal 6 retains RUN_DIR after the logger exits. If a new terminal is opened, paste the original assignment again.
+
+```bash
+echo "$RUN_DIR"
+ls -lh "$RUN_DIR"
+CSV="$RUN_DIR/baseline_measured.csv"
+wc -l "$CSV"
+head -n 3 "$CSV"
+```
+
+Generate full-recording plots without a target speed first:
 
 ```bash
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
-  ~/fr3_experiments/evaluation/baseline_measured_05.csv \
-  --out-dir ~/fr3_experiments/evaluation/baseline_plots_05
+  "$CSV" \
+  --out-dir "$RUN_DIR/plots"
 ```
 
 ```bash
-xdg-open ~/fr3_experiments/evaluation/baseline_plots_05
-cat ~/fr3_experiments/evaluation/baseline_plots_05/summary.txt
+xdg-open "$RUN_DIR/plots"
+cat "$RUN_DIR/plots/summary.txt"
 ```
 
-Install python3-matplotlib if it is missing. For the already-recorded December 1 trial, use the existing file instead (no new motion required):
+Install python3-matplotlib if missing. Each trial now has one directory:
 
-```bash
-python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
-  ~/fr3_experiments/evaluation/baseline_measured_04.csv \
-  --out-dir ~/fr3_experiments/evaluation/baseline_plots_04
-```
-
-| Output | Meaning |
+| Output inside RUN_DIR | Meaning |
 | --- | --- |
-| baseline_planned_05.csv | Planned cost terms and planned trajectory metrics |
-| baseline_execution_05.log | Execution status and endpoint checks |
-| baseline_measured_05.csv | Measured joint-state time series and derived TCP/Jacobian metrics |
-| baseline_logger_05.log | Logger diagnostics |
-| baseline_plots_05/ | Offline figures and summary |
+| baseline_preview.csv | Planned preview cost terms |
+| baseline_planned.csv | Planned process cost terms; one traversal |
+| baseline_execution.log | Execution status and endpoint checks |
+| baseline_measured.csv | Measured joint-state time series and derived TCP/Jacobian metrics |
+| baseline_logger.log | Logger diagnostics |
+| plots/ | Full-recording figures and summary |
+| process_plots/ | Optional verified-window speed comparison |
+
+For older recordings, select the exact CSV explicitly, for example:
+
+```bash
+CSV="$HOME/fr3_experiments/evaluation/baseline_measured_05.csv"
+python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
+  "$CSV" \
+  --out-dir "${CSV%.csv}_plots"
+```
+
+Alternatively, to find the most recently modified CSV in the **old flat directory**:
+
+```bash
+find "$HOME/fr3_experiments/evaluation" -maxdepth 1 -type f \
+  -name 'baseline_measured_*.csv' -printf '%T@ %p\n' \
+  | sort -nr | head -n 1
+```
+
+Confirm its filename, trial identity and nonempty data before plotting. The newest file may be from a failed or unfinished experiment; do not automatically pair it with an unrelated planned CSV. The shared RUN_DIR workflow above is preferred.
 
 ### D.1. Select the processing interval before target-speed comparison
 
@@ -483,13 +538,13 @@ Compare reported Jacobian-based speed with timestamped TCP position differences,
 read -r -p "Enter verified process start and end (elapsed simulation seconds): " START END
 
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
-  ~/fr3_experiments/evaluation/baseline_measured_05.csv \
-  --out-dir ~/fr3_experiments/evaluation/baseline_process_05 \
+  "$RUN_DIR/baseline_measured.csv" \
+  --out-dir "$RUN_DIR/process_plots" \
   --start "$START" --end "$END" \
   --target-mm-s 10
 ```
 
-For this image, 13.1 and 14.1 are illustrative candidate bounds only, not verified phase timestamps. Use the correct interval for the actual recording. Select comparable windows for different trials and also retain the full recording to document acceleration/deceleration and any speed spikes.
+For the historical screenshot, 13.1 and 14.1 are illustrative candidate bounds only, not verified phase timestamps. To evaluate that older run instead, substitute its exact CSV and a separate output directory. Use the correct interval for the actual recording. Select comparable windows for different trials and also retain the full recording to document acceleration/deceleration and any speed spikes.
 
 The target is an evaluation reference, **not** a command that sets the current robot speed. For measured joint velocities, TCP speed is computed as the norm of the translational Jacobian times joint velocity, $v=\|J_v(q)\dot q\|_2$. The target-speed RMSE is $\sqrt{\frac{1}{N}\sum_{k=1}^{N}(v_k-v_{\mathrm{target}})^2}$, using consistent units and the verified window. The current joint-limit-based MoveIt time parameterization does not guarantee constant TCP speed. A future Cartesian-speed-aware timing module must respect joint velocity/acceleration, pose tracking and collision constraints and pass the existing preflight checks.
 
@@ -497,11 +552,59 @@ Evaluation V1 does not automatically segment approach, process, pause and return
 
 ### E. Evidence and troubleshooting
 
+#### Output collision — December 2 incident
+
+```text
+Output exists or is empty; choose a fresh output_csv
+```
+
+**Layer:** Evaluation / Data Storage. The launch started and the robot model loaded, but the logger exited with code 1 when reusing baseline_measured_05.csv. That file was already used in the previous trial. An empty output path triggers the same error. This is an intentional data-protection check, not a MoveIt planning or C++ build failure.
+
+```bash
+ls -lh "$HOME/fr3_experiments/evaluation/baseline_measured_05.csv"
+```
+
+Do not delete or truncate previous measurements. For a quick manual recovery, choose a genuinely unused name (06 is only an example):
+
+```bash
+ros2 launch panda_moveit experiment_evaluation.launch.py \
+  output_csv:="$HOME/fr3_experiments/evaluation/baseline_measured_06.csv"
+```
+
+A timestamped filename is also supported for standalone logging:
+
+```bash
+ros2 launch panda_moveit experiment_evaluation.launch.py \
+  output_csv:="$HOME/fr3_experiments/evaluation/baseline_measured_$(date +%Y%m%d_%H%M%S).csv"
+```
+
+For repeatable experiments use the shared RUN_DIR workflow in Sections 8B–8D instead, so the planned costs, measured data and logs have the same trial identity. No rebuild is required for an output-path conflict.
+
+| Other log message | Interpretation |
+| --- | --- |
+| Publisher already registered for node name | Duplicate rosout registration; may arise from same-named nodes in one process or multiple nodes. Not the fatal error in this log. |
+| Loaded robot model | Model loading succeeded. |
+| No root/virtual joint specified in SRDF; assuming fixed joint | Model loader assumes fixed base; informational in this log. |
+| Output exists or is empty | Fatal output-path validation for this launch. |
+
+If duplicate-node warnings persist, inspect the graph and local processes before launching another logger:
+
+```bash
+ros2 node list | sort | uniq -c
+pgrep -af '[e]xperiment_logger'
+```
+
+Stop only the confirmed previous logger in its own terminal. Do not terminate unrelated robot processes.
+
+#### Earlier recording evidence
+
+
 The user reported on December 1 that baseline_measured_04.csv contained 3,755 lines including its header (3,754 data samples, approximately 2.8 MB). The first two sample timestamps differ by 0.01 s (100 Hz for that interval). Initial reference-dependent fields were NaN, so verify later samples before drawing conclusions about path/orientation tracking.
 
 | Symptom | Check |
 | --- | --- |
 | FileNotFoundError | Verify output path, trial number and logger startup |
+| Output exists or is empty; choose a fresh output_csv | Create a fresh RUN_DIR or choose a new nonempty output path; preserve the old CSV |
 | CSV has no measured data | Check row count, logger discovery, joint-state feedback and simulation clock |
 | Target comparison requires a manually verified process window | Plot without a target first; then supply both --start and --end with a nonnegative --target-mm-s |
 | ROS_DOMAIN_ID unset / SUBNET | Source environment and export domain 10 / LOCALHOST in the new terminal |
@@ -541,6 +644,7 @@ See the [illustrated posture and orientation incident](../Incidents/FR3_UNEXPECT
 | repeat_count unavailable | Local V4 launch/source not installed |
 | return_home unavailable | Local Return Home module not installed |
 | No cost-dependent trajectory change | Expected for scoring-only tracker |
+| Logger exits with output-path error | See Section 8E; choose a fresh recording path |
 
 **Validation:** The December 1 measured CSV excerpt and December 2 speed screenshot were supplied by the user. The full December 2 CSV was not available; the displayed trace is a screenshot-derived approximation, not a new experimental result. The newly documented commands were not rerun on the target Ubuntu machine during this documentation update. No source code, controller parameters or launch files were modified. Verify installed versions and individual trial results.
 
