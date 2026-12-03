@@ -10,8 +10,8 @@ ROS 2 Jazzy · MoveIt 2 · Reference Tracker V4 · Evaluation V1
 | T2 | MoveIt |
 | T3 | Reference Generator |
 | T4 | Planning, cost evaluation, execution |
-| T5 | Return Home / diagnostics |
-| T6 | Measured data recording / plotting |
+| T5 | Return Home / diagnostics; optional logger for quick test |
+| T6 | Measured data recording / plotting (full workflow) |
 
 **Simulation only:** disconnect the physical FR3 and stop the real-robot bridge. Use one motion-command owner. Never bypass collision, trajectory or endpoint checks.
 
@@ -116,6 +116,71 @@ ros2 topic echo /fr3_reference/cartesian_path --once \
 ```
 
 See [unexpected posture incident](../Incidents/FR3_UNEXPECTED_POSTURE_AFTER_REFERENCE_CHANGE_2026-11-28.md).
+
+## Quick test — TCP speed optimization (T4 + T5)
+
+**Local TCP Speed V1 + Evaluation V1 required.** The GitHub main launch file currently lacks the timing_mode and speed_report arguments, and the evaluation launch is not yet in main. Verify the locally installed version with ros2 launch panda_moveit reference_tracking.launch.py --show-args. Use a fixed-orientation single straight line (e.g. 100 mm), not raster. Source Section 1 in both terminals; simulation only. Finish Return Home before recording.
+
+### T5 — Start logger
+
+Use a fresh numbered trial (02 is an example). No RUN_DIR synchronization is needed.
+
+```bash
+mkdir -p "$HOME/fr3_experiments/evaluation"
+cd "$HOME/fr3_experiments/evaluation"
+
+ros2 launch panda_moveit experiment_evaluation.launch.py \
+  output_csv:="$PWD/baseline_measured_02.csv"
+```
+
+Keep running. Use only one logger (T5 or T6, not both).
+
+### T4 — Preview and execute
+
+```bash
+cd "$HOME/fr3_experiments/evaluation"
+wc -l baseline_measured_02.csv
+ros2 param get /experiment_logger output_csv
+```
+
+Confirm the logger points to this exact CSV, rows are increasing and the reference is frozen. Preview first:
+
+```bash
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo application:=surfacing \
+  timing_mode:=tcp_speed target_tcp_speed_mm_s:=10.0 \
+  speed_report:=true execute:=false \
+  cost_csv_path:="$PWD/baseline_preview_02.csv"
+```
+
+Only after successful preview and timing validation, with no competing motion owner, execute:
+
+```bash
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo application:=surfacing \
+  timing_mode:=tcp_speed target_tcp_speed_mm_s:=10.0 \
+  speed_report:=true execute:=true \
+  cost_csv_path:="$PWD/baseline_planned_02.csv"
+```
+
+Before execution, check that the planned CSV and its speed-report sidecars do not already exist. Choose a new number for each trial; use the same number in both terminals. The default repeat_count=1, repeat_mode=ping_pong and pause_between_cycles=0.5 are omitted. For a matched baseline trial, keep application:=surfacing and change timing_mode:=totg in both preview and execution.
+
+If TCP timing V1 requires rest-to-rest baseline occurs, stop: the new timing module has rejected the boundary conditions. Resolve and verify the local fix in preview before retrying; do not bypass validation. Check that TCP SPEED selected indicates the intended optimization rather than a TOTG fallback. Require clean execution and endpoint verification.
+
+### T5 — Plot after execution
+
+Stop the logger with Ctrl+C after T4 finishes. Then:
+
+```bash
+CSV="$HOME/fr3_experiments/evaluation/baseline_measured_02.csv"
+python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
+  "$CSV" --out-dir "${CSV%.csv}_full"
+xdg-open "${CSV%.csv}_full"
+```
+
+For a detailed time window and target comparison, use [Section 8](#8-terminal-6--plot-results-overview-first-zoom-second) with this CSV and the verified interval from its own overview. Do not reuse another trial's time bounds.
+
+The following sections retain the full six-terminal workflow with automatically generated trial directories for larger experiments. The quick test is an alternative, not an additional recording process.
 
 ## 5. Terminal 5 — Return Home / diagnostics
 
