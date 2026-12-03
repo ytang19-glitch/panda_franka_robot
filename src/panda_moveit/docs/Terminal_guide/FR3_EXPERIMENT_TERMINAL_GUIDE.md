@@ -10,8 +10,8 @@ ROS 2 Jazzy · MoveIt 2 · Reference Tracker V4 · Evaluation V1
 | T2 | MoveIt |
 | T3 | Reference Generator |
 | T4 | Planning, cost evaluation, execution |
-| T5 | Return Home / diagnostics; optional logger for quick test |
-| T6 | Measured data recording / plotting (full workflow) |
+| T5 | Return Home / diagnostics; optional logger |
+| T6 | Measured data recording / plotting |
 
 **Simulation only:** disconnect the physical FR3 and stop the real-robot bridge. Use one motion-command owner. Never bypass collision, trajectory or endpoint checks.
 
@@ -117,71 +117,6 @@ ros2 topic echo /fr3_reference/cartesian_path --once \
 
 See [unexpected posture incident](../Incidents/FR3_UNEXPECTED_POSTURE_AFTER_REFERENCE_CHANGE_2026-11-28.md).
 
-## Quick test — TCP speed optimization (T4 + T5)
-
-**Local TCP Speed V1 + Evaluation V1 required.** The GitHub main launch file currently lacks the timing_mode and speed_report arguments, and the evaluation launch is not yet in main. Verify the locally installed version with ros2 launch panda_moveit reference_tracking.launch.py --show-args. Use a fixed-orientation single straight line (e.g. 100 mm), not raster. Source Section 1 in both terminals; simulation only. Finish Return Home before recording.
-
-### T5 — Start logger
-
-Use a fresh numbered trial (02 is an example). No RUN_DIR synchronization is needed.
-
-```bash
-mkdir -p "$HOME/fr3_experiments/evaluation"
-cd "$HOME/fr3_experiments/evaluation"
-
-ros2 launch panda_moveit experiment_evaluation.launch.py \
-  output_csv:="$PWD/baseline_measured_02.csv"
-```
-
-Keep running. Use only one logger (T5 or T6, not both).
-
-### T4 — Preview and execute
-
-```bash
-cd "$HOME/fr3_experiments/evaluation"
-wc -l baseline_measured_02.csv
-ros2 param get /experiment_logger output_csv
-```
-
-Confirm the logger points to this exact CSV, rows are increasing and the reference is frozen. Preview first:
-
-```bash
-ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo application:=surfacing \
-  timing_mode:=tcp_speed target_tcp_speed_mm_s:=10.0 \
-  speed_report:=true execute:=false \
-  cost_csv_path:="$PWD/baseline_preview_02.csv"
-```
-
-Only after successful preview and timing validation, with no competing motion owner, execute:
-
-```bash
-ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo application:=surfacing \
-  timing_mode:=tcp_speed target_tcp_speed_mm_s:=10.0 \
-  speed_report:=true execute:=true \
-  cost_csv_path:="$PWD/baseline_planned_02.csv"
-```
-
-Before execution, check that the planned CSV and its speed-report sidecars do not already exist. Choose a new number for each trial; use the same number in both terminals. The default repeat_count=1, repeat_mode=ping_pong and pause_between_cycles=0.5 are omitted. For a matched baseline trial, keep application:=surfacing and change timing_mode:=totg in both preview and execution.
-
-If TCP timing V1 requires rest-to-rest baseline occurs, stop: the new timing module has rejected the boundary conditions. Resolve and verify the local fix in preview before retrying; do not bypass validation. Check that TCP SPEED selected indicates the intended optimization rather than a TOTG fallback. Require clean execution and endpoint verification.
-
-### T5 — Plot after execution
-
-Stop the logger with Ctrl+C after T4 finishes. Then:
-
-```bash
-CSV="$HOME/fr3_experiments/evaluation/baseline_measured_02.csv"
-python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
-  "$CSV" --out-dir "${CSV%.csv}_full"
-xdg-open "${CSV%.csv}_full"
-```
-
-For a detailed time window and target comparison, use [Section 8](#8-terminal-6--plot-results-overview-first-zoom-second) with this CSV and the verified interval from its own overview. Do not reuse another trial's time bounds.
-
-The following sections retain the full six-terminal workflow with automatically generated trial directories for larger experiments. The quick test is an alternative, not an additional recording process.
-
 ## 5. Terminal 5 — Return Home / diagnostics
 
 Preview first; execute only in isolated simulation with no other motion owner.
@@ -204,131 +139,91 @@ ros2 topic echo /fr3_arm_controller/controller_state --once
 
 Run continuous monitors separately; Ctrl+C stops monitoring. See [layer-based debugging commands](../Debugging/README.md).
 
-## 6. Terminal 6 — Start recording BEFORE execution
+## 6. Terminal 6 — Record measured data
 
-Source Section 1 in the new terminal. Verify domain 10, the intended simulated joint-state publisher and an advancing clock.
-
-```bash
-echo "$ROS_DOMAIN_ID"
-ros2 node list
-ros2 topic info /joint_states --verbose
-ros2 topic echo /clock --once
-```
-
-Create one unique directory per experiment:
+Use the same simulation environment (Section 1). Finish Return Home first. T5 may be used instead of T6; run only one logger.
 
 ```bash
-mkdir -p "$HOME/fr3_experiments/evaluation"
-RUN_DIR=$(mktemp -d "$HOME/fr3_experiments/evaluation/baseline_$(date +%Y%m%d_%H%M%S)_XXXXXX")
-printf 'RUN_DIR=%q\n' "$RUN_DIR"
+mkdir -p ~/fr3_experiments/evaluation
+cd ~/fr3_experiments/evaluation
 ```
-
-If directory creation fails, stop. T6 owns the experiment directory; T4 and T5 retrieve its path from the running logger in Section 7. Do not generate another timestamp in those terminals.
 
 ```bash
 ros2 launch panda_moveit experiment_evaluation.launch.py \
-  output_csv:="$RUN_DIR/baseline_measured.csv" \
-  2>&1 | tee "$RUN_DIR/baseline_logger.log"
+  output_csv:="$PWD/baseline_measured_02.csv"
 ```
 
-Keep T6 running. In T5 verify:
-
-```bash
-ros2 node info /experiment_logger
-ros2 param get /experiment_logger use_sim_time
-ros2 param get /experiment_logger output_csv
-```
-
-Use Section 7 to obtain the directory in T5 if needed. Require a growing CSV with more than one line, use_sim_time=true and a received/frozen reference. Restart recording in a fresh directory when changing reference.
+Keep running. Use a new, unused number for each experiment (02, 03, 04, ...). No RUN_DIR, timestamp or tee is required.
 
 ## 7. Terminal 4 — Preview and execute
 
-### A. Synchronize experiment directory automatically
-
-Keep T6 recording and use the same ROS domain. Run in T4 (or T5) before previewing:
-
 ```bash
-unset CSV RUN_DIR
-CSV=$(LC_ALL=C timeout 10s ros2 param get /experiment_logger output_csv \
-  | sed -n 's/^String value is: //p')
-
-if [[ "$CSV" == "$HOME/fr3_experiments/evaluation/"*/baseline_measured.csv \
-      && -f "$CSV" && -w "$(dirname -- "$CSV")" ]]; then
-  RUN_DIR=$(dirname -- "$CSV")
-  printf 'RUN_DIR=%s\n' "$RUN_DIR"
-  wc -l "$CSV"
-else
-  unset CSV RUN_DIR
-  echo "STOP: logger output path unavailable or invalid."
-fi
+cd ~/fr3_experiments/evaluation
+ros2 param get /experiment_logger output_csv
+wc -l baseline_measured_02.csv
 ```
 
-Require one intended logger, a valid printed directory and more than one CSV line. Confirm the row count grows and the reference is frozen. If the query fails or is ambiguous, stop; inspect the logger and domain or copy the exact T6 assignment manually. Never proceed with an empty RUN_DIR. See [shell/path debugging](../Debugging/README.md#81-missing-run_dir-across-terminals).
+Confirm the exact matching CSV, increasing data rows, simulation time and frozen reference. Use the same trial number in every command.
 
-### B. Preview
+### A. Original planning — TOTG
 
-```bash
-if [ -n "$RUN_DIR" ] && [ -d "$RUN_DIR" ] && [ -w "$RUN_DIR" ]; then
-  ros2 launch panda_moveit reference_tracking.launch.py \
-    profile:=fr3_gazebo application:=baseline \
-    repeat_count:=1 execute:=false \
-    cost_csv_path:="$RUN_DIR/baseline_preview.csv"
-else
-  echo "STOP: synchronize RUN_DIR first."
-fi
-```
-
-Check 100% completion, valid sampled states and acceptable posture. Preview is not strict interpolated execution preflight.
-
-### C. Execute
-
-Only after preview passes, the logger is recording, and the simulation is isolated. The guard also checks that the live logger still points to the same trial:
+Preview:
 
 ```bash
-if [ -n "$RUN_DIR" ] && [ -d "$RUN_DIR" ] \
-  && [ -f "$RUN_DIR/baseline_measured.csv" ] \
-  && [ "$(wc -l < "$RUN_DIR/baseline_measured.csv")" -gt 1 ] \
-  && [ -f "$RUN_DIR/baseline_preview.csv" ] \
-  && [ "$(LC_ALL=C timeout 10s ros2 param get /experiment_logger output_csv | sed -n 's/^String value is: //p')" = "$RUN_DIR/baseline_measured.csv" ] \
-  && [ ! -e "$RUN_DIR/baseline_planned.csv" ] \
-  && [ ! -e "$RUN_DIR/baseline_execution.log" ]; then
-  (
-    set -o pipefail
-    ros2 launch panda_moveit reference_tracking.launch.py \
-      profile:=fr3_gazebo application:=baseline \
-      repeat_count:=1 repeat_mode:=ping_pong \
-      pause_between_cycles:=0.5 execute:=true \
-      cost_csv_path:="$RUN_DIR/baseline_planned.csv" \
-      2>&1 | tee "$RUN_DIR/baseline_execution.log"
-  )
-else
-  echo "Check RUN_DIR, measured CSV and existing outputs."
-fi
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo application:=baseline execute:=false \
+  cost_csv_path:="$PWD/baseline_preview_02.csv"
 ```
+
+Execute only after successful preview, with the logger running, real robot disconnected and no competing motion owner:
 
 ```bash
-grep -E 'TRAVERSAL|TCP error|completed|failed|ERROR' \
-  "$RUN_DIR/baseline_execution.log"
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo application:=baseline execute:=true \
+  cost_csv_path:="$PWD/baseline_planned_02.csv"
 ```
 
-Require endpoint verification and clean completion. Stop T6 with Ctrl+C after T4 finishes, before Return Home.
+### B. TCP speed optimization — 10 mm/s
 
-### D. Repeat and compare applications
+Use a separate unused trial number (03 here); start the logger with baseline_measured_03.csv. TCP Speed V1 and Evaluation V1 must be installed locally; the new timing arguments and evaluation launch are not yet on GitHub main. Verify with ros2 launch panda_moveit reference_tracking.launch.py --show-args. Use a fixed-orientation single straight line, not raster.
+
+Preview:
+
+```bash
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo application:=surfacing \
+  timing_mode:=tcp_speed target_tcp_speed_mm_s:=10.0 \
+  speed_report:=true execute:=false \
+  cost_csv_path:="$PWD/baseline_preview_03.csv"
+```
+
+Execute only after successful preview and validation, with the matching logger recording:
+
+```bash
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo application:=surfacing \
+  timing_mode:=tcp_speed target_tcp_speed_mm_s:=10.0 \
+  speed_report:=true execute:=true \
+  cost_csv_path:="$PWD/baseline_planned_03.csv"
+```
+
+Before any execution, verify the preview succeeded, the intended CSV is recording and planned output files (including speed-report sidecars) do not exist. If TCP timing V1 requires rest-to-rest baseline occurs, stop and resolve the boundary-condition problem in preview. Check the selected timing candidate; TOTG fallback is not an optimization success.
+
+For a fair timing comparison, repeat with application:=surfacing, speed_report:=true and timing_mode:=totg, using the same reference, initial state and controller settings but a fresh trial number.
+
+### C. Repeat and compare
 
 ![Ping-pong traversal](../figures/fr3_ping_pong.svg)
 
-Start a fresh trial for each application or repeat count. Change the application in both preview and execution commands. Preview shows only the first traversal.
-
-| Parameter | Options |
+| Parameter | Default / options |
 | --- | --- |
-| repeat_count | 1; then 4 (two round trips), 10 (five round trips); maximum 100 |
-| application | baseline, surfacing, welding, deburring, polishing, clamp_avoidance, pick_and_place |
+| repeat_count | 1; 4 or 10 for repeated traversals (maximum 100) |
 | repeat_mode | ping_pong |
 | pause_between_cycles | 0.5 s |
 
-Repeated execution saves per-cycle planned CSVs with _cycle_001, etc. Preserve each trial separately. The execution guard above also rejects an existing execution log.
+Defaults can be omitted. Multiple traversals save per-cycle planned CSVs. Application weights score trajectories but do not yet optimize IK; the local TCP timing module is a separate active optimization.
 
-**SCORING ONLY:** application weights evaluate planned trajectories; they do not yet optimize IK. Compare common metrics, not weighted totals across different objectives. For clamp tests, verify actual fixture geometry in the planning scene before planning.
+Require clean execution and endpoint verification. Stop the logger with Ctrl+C before Return Home. ROS launch already writes diagnostic logs under ~/.ros/log; saving a separate terminal log is optional.
 
 ## 8. Terminal 6 — Plot results: overview first, zoom second
 
@@ -336,7 +231,16 @@ Stop the logger after execution. Use the exact CSV for the selected trial. Offli
 
 ### A. Full-process overview
 
-For the current trial, use CSV="$RUN_DIR/baseline_measured.csv" in the original T6 shell. For an earlier trial, specify its saved path.
+For a numbered trial:
+
+```bash
+cd ~/fr3_experiments/evaluation
+python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
+  baseline_measured_02.csv --out-dir baseline_measured_02_full
+xdg-open baseline_measured_02_full
+```
+
+For an earlier trial, specify its saved path.
 
 **Example 1 — December 2, 14:59:41:**
 
@@ -431,14 +335,14 @@ The screenshot alone does not establish which plateau is the process or the exac
 ## 9. Experiment outputs
 
 ```text
-evaluation/baseline_<timestamp>_<suffix>/
-├── baseline_preview.csv
-├── baseline_planned.csv
-├── baseline_measured.csv
-├── baseline_execution.log
-├── baseline_logger.log
-├── baseline_measured_full/
-└── baseline_measured_zoom_590_620/  # example zoom
+evaluation/
+├── baseline_measured_02.csv
+├── baseline_preview_02.csv
+├── baseline_planned_02.csv
+├── baseline_measured_02_full/
+├── baseline_measured_03.csv
+├── baseline_preview_03.csv
+└── baseline_planned_03.csv
 ```
 
 ![Repeatable experiment protocol](../figures/fr3_experiment_cycle.svg)
@@ -454,8 +358,8 @@ Keep initial joint state, reference, model, scene, limits and controller setting
 | Cartesian completion <100% | Motion planning | Check reachability, IK, collision and limits |
 | Sampled joint limit violation | Trajectory validation | Inspect position, velocity and acceleration; replan |
 | Stops at segment 1/2 | Execution / control | Check action servers, controller state and MoveIt logs |
-| Output exists or is empty | Evaluation / storage | Fresh RUN_DIR or unused nonempty CSV path |
-| Cannot open cost CSV | Shell / storage | [Synchronize RUN_DIR from the live logger](../Debugging/README.md#81-missing-run_dir-across-terminals) |
+| Output exists or is empty | Evaluation / storage | Choose an unused numbered CSV path |
+| Cannot open cost CSV | Shell / storage | Check directory and write permission; [historical RUN_DIR issue](../Debugging/README.md#81-missing-run_dir-across-terminals) |
 | CSV has no measured data | Evaluation | Check logger, clock, feedback and row count |
 | FileNotFoundError | Analysis | Check exact CSV path |
 | Target comparison requires process window | Analysis | Supply verified --start and --end |
@@ -468,11 +372,11 @@ Keep initial joint state, reference, model, scene, limits and controller setting
 Output exists or is empty; choose a fresh output_csv
 ```
 
-The December 2 logger launch reused baseline_measured_05.csv and exited. The safeguard prevents overwriting old data. Use the fresh RUN_DIR workflow above, or for standalone recording:
+The December 2 logger launch reused baseline_measured_05.csv and exited. The safeguard prevents overwriting old data. Choose a new unused number:
 
 ```bash
 ros2 launch panda_moveit experiment_evaluation.launch.py \
-  output_csv:="$HOME/fr3_experiments/evaluation/baseline_measured_$(date +%Y%m%d_%H%M%S).csv"
+  output_csv:="$HOME/fr3_experiments/evaluation/baseline_measured_04.csv"
 ```
 
 No rebuild or deletion needed. If duplicate-node warnings persist:
