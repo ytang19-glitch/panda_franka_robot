@@ -2,15 +2,9 @@
 
 ROS 2 Jazzy · MoveIt 2 · Reference tracking · Measured evaluation
 
-```mermaid
-flowchart TB
-    T3["T3 · Reference"] --> T4["T4 · Tracker"]
-    T4 --> T2["T2 · MoveIt"]
-    T5["T5 · Home"] --> T2
-    T2 --> T1["T1 · Gazebo and controllers"]
-    T3 -->|Reference| T6["T6 · Record and plot"]
-    T1 -->|Measured feedback| T6
-```
+![Six-terminal architecture](../figures/fr3_six_terminal_system.svg)
+
+*Figure 1. Terminal roles and data flow. T6 receives the reference and measured feedback, then plots the saved CSV after recording closes.*
 
 | Terminal | Purpose | When to stop |
 | --- | --- | --- |
@@ -173,6 +167,10 @@ ros2 param get /experiment_logger use_sim_time
 
 ## 6. T4 + T6 — Experiment A: TOTG
 
+![A and B recording sequence](../figures/fr3_ab_recording_sequence.svg)
+
+*Figure 2. Run A first, then B from the same Home. The green region shows when T6 must remain active. Trial numbers 069/070 are examples; choose unused numbers.*
+
 Keep the reference, Home configuration, scene, joint limits, scaling factors, `application:=surfacing` and single traversal fixed. Change only `timing_mode` between A and B, along with output filenames.
 
 ### A1. T4 — Preview
@@ -273,6 +271,10 @@ The earlier low-Z start had a Joint 4 margin of 0.00445 rad, below the required 
 ## 8. T6 — Plot existing recording 068
 
 Plotting reads an existing CSV and does not move the robot. Gazebo and ROS nodes are not required for offline plotting. Run each plotting command separately from `ros2 launch`.
+
+![Full, zoom and target-comparison views](../figures/fr3_plotting_views.svg)
+
+*Figure 3. Plotting options for one saved CSV. The 10–20 s zoom is an example; verify the actual processing window before adding the target-speed comparison.*
 
 ### 8.1 Full recording — no target-speed argument
 

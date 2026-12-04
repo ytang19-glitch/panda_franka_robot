@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
+<title id="title">Full recording, zoom and target-speed comparison</title><desc id="desc">For recording 068, first plot the full CSV without a target argument, then zoom using a selected elapsed simulation-time interval. To compare with 10 millimeters per second, provide both verified processing time bounds and a nonnegative target. Ten to twenty seconds is only an example zoom interval, not a verified process window.</desc>
+<defs><marker id="arrow-blue" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4.5L0 9Z" fill="#2563a6"/></marker><marker id="arrow-teal" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4.5L0 9Z" fill="#087f79"/></marker><marker id="arrow-muted" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4.5L0 9Z" fill="#51667d"/></marker><marker id="arrow-purple" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4.5L0 9Z" fill="#7152b5"/></marker></defs>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<rect x="1" y="1" width="1278" height="638" rx="20" fill="#f7f9fc" stroke="#d9e3ed" stroke-width="1.5"/>
+<text x="36" y="46" font-size="30" fill="#142d49" font-weight="700" text-anchor="start">One CSV, three plotting views</text>
+<text x="36" y="80" font-size="18" fill="#51667d" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono, monospace">~/panda_franka_robot/baseline_measured_068.csv</text>
+<rect x="32" y="132" width="380" height="376" rx="14" fill="white" stroke="#d9e3ed" stroke-width="1.5"/>
+<rect x="33" y="133" width="378" height="72" rx="13" fill="#eaf2ff" stroke="none" stroke-width="1.5"/>
+<rect x="49" y="151" width="32" height="32" rx="8" fill="#2563a6" stroke="#2563a6" stroke-width="1.5"/>
+<text x="65.0" y="174" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+<text x="93" y="174" font-size="19" fill="#2563a6" font-weight="700" text-anchor="start">FULL RECORDING</text>
+<rect x="450" y="132" width="380" height="376" rx="14" fill="white" stroke="#d9e3ed" stroke-width="1.5"/>
+<rect x="451" y="133" width="378" height="72" rx="13" fill="#f0ebfb" stroke="none" stroke-width="1.5"/>
+<rect x="467" y="151" width="32" height="32" rx="8" fill="#7152b5" stroke="#7152b5" stroke-width="1.5"/>
+<text x="483.0" y="174" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+<text x="511" y="174" font-size="19" fill="#7152b5" font-weight="700" text-anchor="start">ZOOM</text>
+<rect x="868" y="132" width="380" height="376" rx="14" fill="white" stroke="#d9e3ed" stroke-width="1.5"/>
+<rect x="869" y="133" width="378" height="72" rx="13" fill="#e7f6f3" stroke="none" stroke-width="1.5"/>
+<rect x="885" y="151" width="32" height="32" rx="8" fill="#087f79" stroke="#087f79" stroke-width="1.5"/>
+<text x="901.0" y="174" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<text x="929" y="174" font-size="19" fill="#087f79" font-weight="700" text-anchor="start">TARGET COMPARISON</text>
+<text x="54" y="242" font-size="18" fill="#142d49" font-weight="700" text-anchor="start">Find motion, pauses and spikes.</text>
+<text x="54" y="281" font-size="16" fill="#51667d" font-weight="400" text-anchor="start">Use the entire saved time range.</text>
+<rect x="54" y="308" width="336" height="99" rx="10" fill="#f5f8fc" stroke="#d9e3ed" stroke-width="1.5"/>
+<text x="70" y="343" font-size="16" fill="#142d49" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono, monospace">No --start / --end</text>
+<text x="70" y="378" font-size="16" fill="#142d49" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono, monospace">Omit --target-mm-s</text>
+<text x="54" y="447" font-size="16" fill="#2563a6" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono, monospace">Output: ..._068_full/</text>
+<text x="54" y="477" font-size="15" fill="#51667d" font-weight="400" text-anchor="start">Inspect before choosing a window.</text>
+<text x="472" y="242" font-size="18" fill="#142d49" font-weight="700" text-anchor="start">Inspect a selected interval.</text>
+<text x="472" y="281" font-size="16" fill="#51667d" font-weight="400" text-anchor="start">Seconds from this CSV’s time axis.</text>
+<rect x="472" y="308" width="336" height="99" rx="10" fill="#f7f4fc" stroke="#d9e3ed" stroke-width="1.5"/>
+<text x="488" y="343" font-size="16" fill="#142d49" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono, monospace">--start 10 --end 20</text>
+<text x="488" y="378" font-size="16" fill="#7152b5" font-weight="700" text-anchor="start">Example interval only</text>
+<text x="472" y="447" font-size="16" fill="#7152b5" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono, monospace">Output: ..._068_zoom/</text>
+<text x="472" y="477" font-size="15" fill="#51667d" font-weight="400" text-anchor="start">Choose values within the recording.</text>
+<text x="890" y="242" font-size="18" fill="#142d49" font-weight="700" text-anchor="start">Verify the processing phase.</text>
+<text x="890" y="281" font-size="16" fill="#51667d" font-weight="400" text-anchor="start">Use position and execution evidence.</text>
+<rect x="890" y="308" width="336" height="99" rx="10" fill="#f0faf6" stroke="#d9e3ed" stroke-width="1.5"/>
+<text x="906" y="337" font-size="15" fill="#142d49" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono, monospace">--start &quot;$PROCESS_START&quot;</text>
+<text x="906" y="364" font-size="15" fill="#142d49" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono, monospace">--end &quot;$PROCESS_END&quot;</text>
+<text x="906" y="391" font-size="15" fill="#142d49" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono, monospace">--target-mm-s 10</text>
+<text x="890" y="447" font-size="16" fill="#087f79" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono, monospace">Output: ..._068_process/</text>
+<text x="890" y="477" font-size="15" fill="#51667d" font-weight="400" text-anchor="start">Exclude approach, idle and Home.</text>
+<path d="M412 169 H450" fill="none" stroke="#51667d" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-muted)"/>
+<path d="M830 169 H868" fill="none" stroke="#51667d" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-muted)"/>
+<rect x="32" y="536" width="1216" height="76" rx="14" fill="#fff6e5" stroke="#efdab2" stroke-width="1.5"/>
+<text x="54" y="566" font-size="18" fill="#a86b12" font-weight="700" text-anchor="start">Target comparison requires both verified time bounds and a nonnegative target.</text>
+<text x="54" y="594" font-size="16" fill="#51667d" font-weight="400" text-anchor="start">The plotting target is a reference value; it does not command robot speed. Workflow schematic, not measured data.</text>
+</g></svg>
