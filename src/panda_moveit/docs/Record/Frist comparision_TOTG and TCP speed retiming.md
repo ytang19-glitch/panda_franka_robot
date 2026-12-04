@@ -12,9 +12,8 @@ Record the first TCP speed retiming figures for the TOTG-versus-retiming experim
 | Environment | Simulation; horizontal axis is elapsed simulation time |
 | Method shown | TCP speed retiming, as identified by the user |
 | Intended process speed | 10 mm/s, from the [comparison protocol](../Experiment/Trajectory%20Time%20Parameterization_two%20method.md) |
-| Actual launch command, run ID and code commit | N/A — not supplied with these figures |
-| Raw CSV, execution logs and planned-speed data | N/A — not supplied with these figures |
-| Actual path, initial configuration and motion limits | N/A — verify from the run before comparing methods |
+| MOvement linear | N/A — not supplied with these figures |
+|
 
 The intended target is documented separately; these PNGs do not contain a target-speed line or establish the selected timing method from execution logs.
 
