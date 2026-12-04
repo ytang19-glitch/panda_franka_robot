@@ -68,6 +68,58 @@ $$
 
 TOTG prioritizes fast feasible execution under these limits. It does not explicitly enforce a constant Cartesian process speed. MoveIt's path fitting may also change the geometric path within its configured tolerance.
 
+### How TOTG determines the speed profile
+
+Let $u(s)=\dot s\geq0$ be the joint-path progress rate, and $\alpha(s)=\ddot s$. The normalized path parameter $s$ is dimensionless, so $u$ is measured in inverse seconds. Neither is the Cartesian TCP speed.
+
+The joint velocity and acceleration constraints become
+
+$
+|q_i'(s)u|\leq \dot q_{i,\max},
+$
+
+$
+-\ddot q_{i,\max}\leq q_i''(s)u^2+q_i'(s)\alpha
+\leq\ddot q_{i,\max}.
+$
+
+The velocity-induced upper bound on path progress is
+
+$
+u\leq u_{\max}(s)=
+\min_{i:q_i'(s)\ne0}
+\frac{\dot q_{i,\max}}{|q_i'(s)|}.
+$
+
+The acceleration inequalities additionally restrict $\alpha$ and may impose a tighter feasible speed envelope. The objective is to find the fastest feasible progress profile, conventionally with rest-to-rest boundary conditions $u(0)=u(1)=0$ (the time integral at the endpoints is improper).
+
+An equivalent phase-plane representation uses $x(s)=u(s)^2$:
+
+$
+\frac{dx}{ds}=2\alpha,\qquad
+T=\int_0^1\frac{ds}{\sqrt{x(s)}}.
+$
+
+This describes the mathematical time-optimal path-timing problem, rather than claiming that MoveIt solves a generic nonlinear program with this exact discretization.
+
+The resulting TCP speed is
+
+$
+\boxed{v_{\mathrm{TCP,A}}(s)=
+\|J_v(\mathbf q(s))\mathbf q'(s)\|_2\,u(s)}.
+$
+
+Both the kinematic factor and the optimized progress rate may change along the path. TOTG does not explicitly target 10 mm/s.
+
+| Symbol | Physical meaning |
+|---|---|
+| $s$ | Normalized path progress |
+| $u=\dot s$ | Path progress rate |
+| $\alpha=\ddot s$ | Path progress acceleration |
+| $q_i',q_i''$ | First and second path derivatives of joint $i$ |
+| $\dot q_{i,\max},\ddot q_{i,\max}$ | Effective joint limits including scaling |
+| $J_v$ | Translational Jacobian at the selected TCP |
+
 ### Corresponding C++ implementation (verified on GitHub)
 
 Source: [time_parameterization.cpp](../../src/trajectory/time_parameterization.cpp)
@@ -138,6 +190,77 @@ $$
 \dot{\mathbf q}_{k-1/2}\approx
 \frac{\mathbf q_k-\mathbf q_{k-1}}{\Delta t_k}
 $$
+
+### Continuous derivation: why Cartesian distance determines timing
+
+Use the same normalized path parameter $s$ as Method A. Define Cartesian arc length $\ell$ (meters), distinct from normalized progress:
+
+$
+\mathbf p(s)=FK_p(\mathbf q(s)),\qquad
+g(s)=\left\|\frac{d\mathbf p}{ds}\right\|_2
+=\|J_v(\mathbf q(s))\mathbf q'(s)\|_2,
+$
+
+$
+\ell(s)=\int_0^s g(\xi)\,d\xi.
+$
+
+For forward motion, the chain rule gives
+
+$
+v_{\mathrm{TCP}}=\left\|\frac{d\mathbf p}{dt}\right\|_2
+=g(s)\dot s=\dot\ell.
+$
+
+Unlike TOTG, the process requirement explicitly specifies the desired speed:
+
+$
+\boxed{\dot\ell=v_{\mathrm{ref}}}
+\qquad\Longrightarrow\qquad
+\dot s_{\mathrm{ref}}=\frac{v_{\mathrm{ref}}}{g(s)}
+\quad(g(s)>0).
+$
+
+The ideal duration of a working segment is therefore
+
+$
+\boxed{\Delta t_k=
+\int_{s_{k-1}}^{s_k}\frac{g(s)}{v_{\mathrm{ref}}}\,ds
+=\frac{\ell(s_k)-\ell(s_{k-1})}{v_{\mathrm{ref}}}
+\approx\frac{\|\mathbf p_k-\mathbf p_{k-1}\|_2}{v_{\mathrm{ref}}}}.
+$
+
+The last approximation uses chord length instead of true arc length. It is exact for a straight Cartesian segment, but joint interpolation need not follow that segment exactly.
+
+For a fixed differentiable path, the required joint velocities and accelerations are
+
+$
+\dot{\mathbf q}=\mathbf q'(s)\frac{v_{\mathrm{ref}}}{g(s)},
+$
+
+$
+\ddot{\mathbf q}=\mathbf q''(s)\frac{v_{\mathrm{ref}}^2}{g(s)^2}
+-\mathbf q'(s)\frac{v_{\mathrm{ref}}^2g'(s)}{g(s)^3},
+$
+
+where the second equation assumes constant $v_{\mathrm{ref}}$ and differentiable positive $g(s)$. Check both against joint limits; if infeasible, improve the geometric path or IK, or use a feasible speed profile and report any process-speed violation. At zero TCP displacement the division is undefined; dwell and orientation-only motion need separate timing. Rest-to-rest motion and sharp raster transitions require bounded-acceleration ramps or feasible blends.
+
+| Symbol | Physical meaning |
+|---|---|
+| $\ell$ | Cartesian arc length (m) |
+| $g(s)$ | Cartesian distance per unit normalized path progress |
+| $v_{\mathrm{ref}}$ | Desired deposition speed (0.010 m/s) |
+| $\Delta t_k$ | Segment duration (s) |
+
+### Direct comparison of the two mathematical objectives
+
+| Method | Governing formula | What is controlled? |
+|---|---|---|
+| A — TOTG | $\min T=\int_0^1 1/u(s)\,ds$ | Fastest feasible joint-path progress |
+| B — TCP speed retiming | $g(s)u(s)=v_{\mathrm{ref}}$ in the working region | Prescribed Cartesian process speed |
+| C — Future constrained optimization | Minimize speed error and smoothness costs subject to constraints | Trade-offs when direct timing is insufficient |
+
+For example, on a straight 5 mm segment, an illustrative TOTG duration of 0.25 s would yield a chord-average speed of 20 mm/s, whereas Method B assigns 0.5 s for 10 mm/s. The 0.25 s value is hypothetical, not an experimental TOTG result.
 
 ### Numerical example
 
