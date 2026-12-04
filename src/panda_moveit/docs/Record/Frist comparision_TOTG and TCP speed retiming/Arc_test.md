@@ -18,9 +18,12 @@ The intended process target is documented separately. TOTG minimizes feasible tr
 
 ## 2. Method A — Time-Optimal Trajectory Generation (TOTG)
 
+
+
 ### Full recording
 
-![TOTG — full simulation recording for linear motion](figures/first_comparison_totg_full.png)
+<img width="1440" height="720" alt="tcp_speed" src="https://github.com/user-attachments/assets/b05c1660-a6d1-4e69-8811-59b5872167ef" />
+
 
 *Figure 1. Original uploaded figure `tcp_speed(9).png`. Linear-motion TOTG run, including two early motion events and a long stationary interval.*
 
@@ -34,7 +37,8 @@ The intended process target is documented separately. TOTG minimizes feasible tr
 
 ### Full recording
 
-![TCP speed retiming — full simulation recording](figures/first_comparison_tcp_retiming_full.png)
+<img width="1440" height="720" alt="tcp_speed" src="https://github.com/user-attachments/assets/051d0a46-66d7-455f-8b68-45356e16066e" />
+
 
 *Figure 3. Original uploaded figure `tcp_speed(7).png`. Approximately 0–60 s, including idle intervals, an early speed spike and a later motion interval.*
 
