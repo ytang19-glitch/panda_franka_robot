@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="710" viewBox="0 0 1000 710" role="img" aria-labelledby="title desc">
+  <title id="title">Trajectory time parameterization: TOTG versus TCP speed retiming</title>
+  <desc id="desc">A shared Cartesian path and inverse kinematics feed two timing methods. TOTG minimizes feasible motion time under joint limits; TCP speed retiming assigns durations from Cartesian distance and desired process speed. Both require interpolated trajectory validation and measured evaluation.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M1 1 L7 4.5 L1 8" fill="none" stroke="#64748b" stroke-width="1.5"/></marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#14283e}
+      .title{font-size:27px;font-weight:700}.subtitle{font-size:15px;fill:#52677e}
+      .heading{font-size:18px;font-weight:700}.label{font-size:17px;font-weight:700}
+      .body{font-size:15px}.small{font-size:13px;fill:#52677e}
+      .eq{font-size:17px;font-family:DejaVu Sans,Arial,sans-serif}
+      .arrow{fill:none;stroke:#64748b;stroke-width:1.8;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1000" height="710" rx="18" fill="#f5f7f9"/>
+  <text x="40" y="45" class="title">Trajectory time parameterization</text>
+  <text x="40" y="72" class="subtitle">Same geometric path, different timing objectives for robotic surfacing.</text>
+
+  <rect x="40" y="94" width="920" height="65" rx="10" fill="#ffffff" stroke="#b5c4d4" stroke-width="1.5"/>
+  <text x="60" y="120" class="label">Common input · Cartesian reference → inverse kinematics → joint path q(s)</text>
+  <text x="60" y="143" class="small">100 mm straight path · fixed tool orientation · identical initial configuration and controller</text>
+
+  <path d="M500 159 V174 H250 V194" class="arrow"/>
+  <path d="M500 174 H750 V194" class="arrow"/>
+
+  <text x="40" y="218" class="heading">01 / Method A — TOTG</text>
+  <text x="540" y="218" class="heading">02 / Method B — TCP speed retiming</text>
+
+  <rect x="40" y="234" width="420" height="290" rx="12" fill="#e5edfb" stroke="#8aafe6" stroke-width="1.5"/>
+  <rect x="540" y="234" width="420" height="290" rx="12" fill="#e1f2e9" stroke="#88c5a4" stroke-width="1.5"/>
+
+  <rect x="58" y="252" width="384" height="73" rx="8" fill="#fefefe" stroke="#a5bde0"/>
+  <text x="74" y="275" class="label">1 · Objective: minimize motion time</text>
+  <text x="74" y="300" class="eq">min T = ∫₀¹ ds / u(s)</text>
+  <text x="74" y="317" class="small">u = ds/dt · normalized path progress rate</text>
+  <path d="M250 325 V337" class="arrow"/>
+
+  <rect x="58" y="340" width="384" height="79" rx="8" fill="#fefefe" stroke="#a5bde0"/>
+  <text x="74" y="364" class="label">2 · Feasible joint motion</text>
+  <text x="74" y="388" class="eq">q̇ = q′u   ·   q̈ = q″u² + q′u̇</text>
+  <text x="74" y="408" class="small">Enforce scaled joint velocity and acceleration limits.</text>
+  <path d="M250 419 V431" class="arrow"/>
+
+  <rect x="58" y="434" width="384" height="72" rx="8" fill="#fefefe" stroke="#a5bde0"/>
+  <text x="74" y="458" class="label">3 · Resulting TCP speed</text>
+  <text x="74" y="481" class="eq">v = ‖Jᵥ(q) q′(s)‖ u</text>
+  <text x="74" y="499" class="small">Speed may vary; 10 mm/s is not an explicit target.</text>
+
+  <rect x="558" y="252" width="384" height="73" rx="8" fill="#fefefe" stroke="#a0cfb5"/>
+  <text x="574" y="275" class="label">1 · Objective: prescribed process speed</text>
+  <text x="574" y="300" class="eq">dℓ/dt = v<tspan baseline-shift="sub" font-size="12">ref</tspan> = 10 mm/s</text>
+  <text x="574" y="317" class="small">ℓ = Cartesian arc length along the TCP path</text>
+  <path d="M750 325 V337" class="arrow"/>
+
+  <rect x="558" y="340" width="384" height="79" rx="8" fill="#fefefe" stroke="#a0cfb5"/>
+  <text x="574" y="364" class="label">2 · Allocate segment durations</text>
+  <text x="574" y="388" class="eq">Δtₖ ≈ ‖pₖ − pₖ₋₁‖ / v<tspan baseline-shift="sub" font-size="12">ref</tspan></text>
+  <text x="574" y="408" class="small">Example: 5 mm / 10 mm/s = 0.5 s</text>
+  <path d="M750 419 V431" class="arrow"/>
+
+  <rect x="558" y="434" width="384" height="72" rx="8" fill="#fefefe" stroke="#a0cfb5"/>
+  <text x="574" y="458" class="label">3 · Feasible, smooth timing</text>
+  <text x="574" y="480" class="body">Recompute derivatives and check limits.</text>
+  <text x="574" y="499" class="small">Use ramps; reject infeasible speed profiles.</text>
+
+  <path d="M250 524 V543 H500 V554" class="arrow"/>
+  <path d="M750 524 V543 H500" fill="none" stroke="#64748b" stroke-width="1.8"/>
+  <rect x="40" y="557" width="920" height="64" rx="10" fill="#fdf0dc" stroke="#d9ad72" stroke-width="1.5"/>
+  <text x="60" y="581" class="label">Shared validation → trajectory controller → measured TCP performance</text>
+  <text x="60" y="604" class="small">Check interpolated motion, joint limits, collision, path/orientation error and working-region speed.</text>
+
+  <rect x="40" y="639" width="920" height="49" rx="10" fill="#14283e"/>
+  <text x="58" y="659" font-size="15" font-weight="700" style="fill:#fff">Key distinction: fastest feasible timing vs. prescribed Cartesian speed.</text>
+  <text x="58" y="678" font-size="13" style="fill:#d8e5f3">Nominal segment timing is not a guarantee of instantaneous or measured constant speed.</text>
+</svg>
