@@ -1,103 +1,72 @@
-# First Comparison: TOTG and TCP Speed Retiming
+# Raster trajectory — TOTG and TCP speed retiming
 
-Compare TCP speed for **linear Cartesian motion** using Time-Optimal Trajectory Generation (TOTG) and TCP speed retiming.
+[Overview](README.md) · [Linear test](Linear_test.md) · [Arc test](Arc_test.md)
 
-**Current status:** full and zoomed figures are available for **A — TOTG** and **B — TCP speed retiming**, as identified by the user.
+Evaluate **alternating straight working rows joined by short connectors**. Report speed within each working row and the behavior during row changes.
 
-## 1. Experiment information
+![Illustrative raster with alternating working directions and short row connectors](figures/raster_trajectory.svg)
+
+*Illustrative geometry with arbitrary row count and spacing. Blue segments are working rows and orange segments are connectors.*
+
+## Experiment setup
 
 | Field | Value |
 | --- | --- |
-| Record date | 2026-12-03 |
-| Environment | Simulation; horizontal axis is elapsed simulation time |
-| Methods shown | A — TOTG; B — TCP speed retiming, as identified by the user |
-| Intended process speed | 10 mm/s, from the [comparison protocol](../Experiment/Trajectory%20Time%20Parameterization_two%20method.md) |
-| Movement | Linear Cartesian motion, as specified by the user |
+| Environment | Simulation |
+| Reference shape | Raster |
+| Method A | TOTG, `timing_mode:=totg` |
+| Method B | TCP speed retiming, `timing_mode:=tcp_speed` |
+| Working-row speed reference | 10 mm/s |
+| Row length, row count, spacing and connector policy | To be recorded |
+| Tool orientation, run IDs, record date and code commit | To be recorded for this case |
+| CSV and execution-log links | To be added |
 
-The intended process target is documented separately. TOTG minimizes feasible trajectory duration under motion limits; it does not explicitly target 10 mm/s. These PNGs do not contain a target-speed line or establish the selected timing method from execution logs.
+## A — TOTG
 
-## 2. Method A — Time-Optimal Trajectory Generation (TOTG)
+![TOTG speed recording attached to the raster experiment](https://github.com/user-attachments/assets/dae386d7-13d9-42c5-85f8-7871290cf7c3)
 
+*Figure 1. The raster-case attachment shows an early event followed by repeated speed cycles over approximately 10–23 s.*
 
+### Visible speed pattern
 
-### Full recording
+| Feature | Approximate visual observation |
+| --- | --- |
+| Earlier motion | A peak near 59 mm/s around 7 s |
+| Later motion | About five major peaks near 77 mm/s |
+| Between major peaks | Speed drops to roughly 8–12 mm/s, with additional short fluctuations |
+| End of visible motion | Near-zero speed after about 23 s |
+| Mapping to rows and connectors | Pending TCP position and execution logs |
 
-<img width="1440" height="720" alt="tcp_speed" src="https://github.com/user-attachments/assets/dae386d7-13d9-42c5-85f8-7871290cf7c3" />
+The repeated peaks distinguish this recording from the single later motion interval in the linear and arc cases. Use position data to map each peak and trough to a working row or connector.
 
+## B — TCP speed retiming
 
-*Figure 1. Original uploaded figure `tcp_speed(9).png`. Linear-motion TOTG run, including two early motion events and a long stationary interval.*
+**The raster-specific retiming result needs the correct plot or matching CSV.** The current attachment has identical image bytes to the retiming image in the arc page.
 
-### Zoomed recording
+![Existing retiming attachment in the raster page, shared with the arc page](https://github.com/user-attachments/assets/542457bb-7253-4a2c-8131-a56d9e38ad6c)
 
-![TOTG — linear-motion speed zoom from 10 to 20 seconds](figures/first_comparison_totg_zoom.png)
+*Figure 2. Existing attachment retained for traceability. Identify its run before using it for raster speed statistics.*
 
-*Figure 2. Original uploaded figure `tcp_speed(10).png`. The 10–20 s view resolves a first peak near 60 mm/s and a later peak near 120 mm/s.*
+| Evidence item | Status |
+| --- | --- |
+| Raster TOTG speed plot | Available above |
+| Distinct raster retiming plot | Pending |
+| Retimed row count and connector behavior | Pending matching position data |
+| Quantitative A/B improvement | Pending identified raw recordings |
 
-## 3. Method B — TCP speed retiming
+## Raster-case evaluation
 
-### Full recording
+| Region | Measurements to report |
+| --- | --- |
+| Each working row | Mean speed, RMSE, standard deviation and time within 9.5–10.5 mm/s |
+| Row connectors and turns | Duration, minimum speed, stops and position/orientation error |
+| Complete raster | Total duration, completed row count and aggregate working-row metrics |
 
-<img width="1440" height="720" alt="tcp_speed" src="https://github.com/user-attachments/assets/542457bb-7253-4a2c-8131-a56d9e38ad6c" />
+Use identical raster geometry, initial configuration, orientation policy, controller and motion limits within the A/B pair. Label the rows and connectors before computing working-region metrics.
 
+At a sharp corner, finite-acceleration motion requires a speed reduction to rest. Smooth connectors allow continuous turns when the motion limits permit them. Record which geometry and corner policy the experiment uses, then evaluate working rows and transitions accordingly.
 
+Add a raster-specific zoom showing consecutive rows and a connector, with those phases labeled from the position data. The shared linear-case zooms have been removed from this page's raster comparison.
 
-*Figure 3. Original uploaded figure `tcp_speed(7).png`. Approximately 0–60 s, including idle intervals, an early speed spike and a later motion interval.*
+[Comparison protocol](../../Experiment/Trajectory%20Time%20Parameterization_two%20method.md) · [Terminal guide](../../Terminal_guide/FR3_EXPERIMENT_TERMINAL_GUIDE.md)
 
-### Zoomed recording
-
-![TCP speed retiming — zoom from 30 to 50 seconds](figures/first_comparison_tcp_retiming_zoom.png)
-
-*Figure 4. Original uploaded figure `tcp_speed(8).png`. The 30–50 s view shows the early spike and the later speed profile more clearly.*
-
-## 4. Observations
-
-All values below are approximate visual readings, not CSV-derived statistics. Task phases must be confirmed from position data and execution logs.
-
-### A — TOTG, linear motion
-
-| Feature | Approximate observation | Interpretation |
-| --- | --- | --- |
-| First motion | 13.4–14.3 s; peak near 60 mm/s | A distinct event before the later motion; task phase unverified. |
-| Later motion | 14.8–16.5 s; peak near 120 mm/s at about 15.7 s | Rapid rise and fall, without a 10 mm/s plateau. |
-| After motion | About 16.5 s onward; near zero speed | The long idle recording does not represent trajectory duration. |
-
-### B — TCP speed retiming, linear motion
-
-| Feature | Approximate observation | Interpretation |
-| --- | --- | --- |
-| Early event | 33–34 s; peak near 60 mm/s | Separate from the later motion. Its cause and task phase require execution logs and position data. |
-| Pause | About 34–35.6 s; near zero speed | A visible stop separates the two events. |
-| Later motion | About 35.6–46.8 s | Candidate processing interval; confirm against TCP position, reference geometry and execution logs. |
-| Later peak | About 11.7 mm/s near 41 s | Above the intended 10 mm/s target. |
-| Speed shape | Broad rise and fall, with short downward dips | The displayed motion does not show a sustained flat 10 mm/s plateau. |
-| After motion | About 47 s onward; near zero speed | Stationary interval; exclude from process-speed statistics. |
-
-**Finding:** the later visible motion peaks near 120 mm/s for TOTG and near 11.7 mm/s for TCP speed retiming. The retimed profile is closer to the intended 10 mm/s target in these figures, but still has a broad rise and fall. Quantitative speed-tracking improvement requires the same verified spatial working region and raw CSV data for both runs.
-
-Do not label the early spike as approach motion, a controller fault, inertia or a singularity from the speed plot alone. Once task phases are verified, report that event separately if it falls outside the processing region. Evaluate acceleration and deceleration separately from the predefined steady processing region.
-
-## 5. A/B comparison status
-
-| Item | A — TOTG | B — TCP speed retiming |
-| --- | --- | --- |
-| Requested timing mode | `totg` | `tcp_speed` |
-| Movement | Linear | Linear |
-| Timing objective | Minimize feasible trajectory duration | Target process speed of 10 mm/s |
-| Figures available in this record | Full and zoomed views above | Full and zoomed views above |
-| Later visible motion interval (s; phase unverified) | About 14.8–16.5 | About 35.6–46.8 |
-| Later visible peak speed (mm/s; approximate) | 120 | 11.7 |
-| Timing selection verified in logs | N/A | N/A |
-| Verified working region | N/A | N/A |
-| Mean working speed, RMSE and standard deviation (mm/s) | N/A | N/A |
-| Time within 9.5–10.5 mm/s (%) | N/A | N/A |
-
-The ±0.5 mm/s band is a proposed comparison tolerance. Compute metrics from the raw CSV over the same predefined spatial working region in both runs. Include all samples in that region; do not choose a time window only because its speed looks flat.
-
-## 6. Next comparison
-
-1. Attach the matching CSV and execution logs; record the command, run ID and code commit. For B, verify that TCP retiming was selected without a TOTG fallback.
-2. Locate the processing region using TCP position and execution evidence. Keep idle periods and separately identified nonprocessing motions out of its speed metrics.
-3. Confirm both runs use the same linear path, starting configuration, controller, scaling factors and simulation settings. Record any differences.
-4. Plot both methods against 10 mm/s using time since entry into the same processing region, then fill in the metric table.
-
-See the [terminal guide](../Terminal_guide/FR3_EXPERIMENT_TERMINAL_GUIDE.md) for recording and plotting commands. Full-recording and simple zoom plots can omit `--target-mm-s`; target comparison requires a manually verified `--start` and `--end` window.

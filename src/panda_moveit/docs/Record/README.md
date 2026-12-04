@@ -38,4 +38,5 @@ Add each report below, including unsuccessful tests.
 
 | Date | Report | Main change | Key finding |
 | --- | --- | --- | --- |
-| 2026-12-03 | [First comparison: TOTG and TCP speed retiming](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming.md) | Linear motion: TOTG vs TCP speed retiming | Later visible peaks ≈120 vs ≈11.7 mm/s; raw-data metrics pending. |
+| Series | [First comparison of TOTG and TCP speed retiming](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/README.md) | Separate linear, arc and raster records | Trajectory-specific figures and observations; arc/raster retiming image identity pending. |
+
