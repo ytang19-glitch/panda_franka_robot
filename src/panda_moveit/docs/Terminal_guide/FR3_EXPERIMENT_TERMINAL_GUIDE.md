@@ -10,7 +10,7 @@ ROS 2 Jazzy · MoveIt 2 · Reference Tracker V4 · Evaluation V1
 | T2 | MoveIt |
 | T3 | Reference Generator |
 | T4 | Planning, cost evaluation, execution |
-| T5 | Return Home / diagnostics; optional logger |
+| T5 | Return Home / diagnostics |
 | T6 | Measured data recording / plotting |
 
 **Simulation only:** disconnect the physical FR3 and stop the real-robot bridge. Use one motion-command owner. Never bypass collision, trajectory or endpoint checks.
@@ -42,7 +42,14 @@ colcon build --symlink-install \
 source install/setup.bash
 ```
 
-V4 tracking, automatic controller startup and Return Home are on GitHub main since 48459f3. Evaluation V1 was verified locally; confirm that experiment_logger, experiment_evaluation.launch.py and scripts/plot_experiment.py are installed/present. A docs update does not install missing code.
+V4 tracking, automatic controller startup and Return Home are on GitHub main since 48459f3. This A/B workflow requires the locally installed TCP Speed V1 and Evaluation V1. Verify the launch arguments before testing:
+
+```bash
+ros2 launch panda_moveit reference_tracking.launch.py --show-args
+ros2 launch panda_moveit experiment_evaluation.launch.py --show-args
+```
+
+Require timing_mode, target_tcp_speed_mm_s and speed_report in the tracking launch. A documentation update does not install missing source code.
 
 ## 2. Terminal 1 — Gazebo
 
@@ -79,7 +86,45 @@ Execution requires True permission, available action servers and advancing simul
 
 ## 4. Terminal 3 — Reference Generator
 
-Working arc example: fixed downward TCP orientation.
+For the A/B constant-speed experiment, use the 100 mm line that passed the latest TCP timing preview.
+
+```bash
+ros2 run panda_reference_trajectories reference_generator --ros-args \
+  -p frame_id:=fr3_link0 \
+  -p path_topic:=/fr3_reference/cartesian_path \
+  -p path_type:=linear \
+  -p orientation_x:=1.0 \
+  -p orientation_y:=0.0 \
+  -p orientation_z:=0.0 \
+  -p orientation_w:=0.0 \
+  -p start_x:=0.307 \
+  -p start_y:=0.025 \
+  -p start_z:=0.487 \
+  -p goal_x:=0.307 \
+  -p goal_y:=0.125 \
+  -p goal_z:=0.487 \
+  -p step_size:=0.005
+```
+
+| Property | Value |
+| --- | --- |
+| TCP | fr3_hand_tcp |
+| Reference frame | fr3_link0 |
+| Length / spacing | 100 mm / 5 mm |
+| Reference poses | 21 |
+| Target speed | 10 mm/s |
+| Ideal duration without ramps | 10 s |
+
+Keep T1–T3 running for both trials. Stop the old generator before starting this one.
+
+```bash
+ros2 topic info /fr3_reference/cartesian_path -v
+```
+
+Require one publisher and verify the first/last waypoints in T4's preview. The old low-Z line caused insufficient Joint 4 margin. Do not substitute the arc/raster path into this V1 comparison.
+
+<details>
+<summary>Previous arc example (general planning only)</summary>
 
 ```bash
 ros2 run panda_reference_trajectories reference_generator --ros-args \
@@ -117,199 +162,195 @@ ros2 topic echo /fr3_reference/cartesian_path --once \
 
 See [unexpected posture incident](../Incidents/FR3_UNEXPECTED_POSTURE_AFTER_REFERENCE_CHANGE_2026-11-28.md).
 
-## 5. Terminal 5 — Return Home / diagnostics
+</details>
 
-Preview first; execute only in isolated simulation with no other motion owner.
+## 5. Experiment A — Original TOTG (09)
+
+| Parameter | A — TOTG | B — TCP speed |
+| --- | --- | --- |
+| timing_mode | totg | tcp_speed |
+| application | surfacing | surfacing |
+| target_tcp_speed_mm_s | 10.0 (reference only) | 10.0 |
+| Initial state | Home | Same Home |
+| Reference | Section 4 | Same |
+| Trial ID | 09 | 10 |
+
+Use unused numbers throughout; verify the measured, preview, planned and speed-report files do not already exist. Keep the same model, limits, scaling factors and scene. Only the timing algorithm changes. Separate runs can choose different IK solutions, so verify comparable joint paths.
+
+### T5 — Return Home
 
 ```bash
 ros2 launch panda_moveit return_home.launch.py execute:=false
 ```
 
+After successful preview, in isolated simulation with no other motion owner:
+
 ```bash
 ros2 launch panda_moveit return_home.launch.py execute:=true
 ```
 
-Expected: HOME REACHED. Complete the reset before starting the logger.
+Require HOME REACHED and verify the initial joint state.
+
+### T6 — Record data
 
 ```bash
+mkdir -p ~/fr3_experiments/evaluation
+cd ~/fr3_experiments/evaluation
+ros2 launch panda_moveit experiment_evaluation.launch.py \
+  output_csv:="$PWD/baseline_measured_09.csv"
+```
+
+Keep T6 running. No RUN_DIR, mktemp or tee.
+
+### T4 — Preview
+
+```bash
+cd ~/fr3_experiments/evaluation
+ros2 param get /experiment_logger output_csv
+wc -l baseline_measured_09.csv
+```
+
+Confirm the matching logger is recording growing data rows and has received/frozen the reference; use simulation time.
+
+```bash
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo application:=surfacing \
+  timing_mode:=totg target_tcp_speed_mm_s:=10.0 \
+  speed_report:=true execute:=false \
+  cost_csv_path:="$PWD/baseline_preview_09.csv"
+```
+
+Require 100% Cartesian completion, valid samples, acceptable joint margin and clean preview exit. Preview does not guarantee execution feasibility.
+
+### T4 — Execute
+
+Only after successful preview, with the correct logger running, fresh output paths, real robot disconnected and no competing motion client:
+
+```bash
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo application:=surfacing \
+  timing_mode:=totg target_tcp_speed_mm_s:=10.0 \
+  speed_report:=true execute:=true \
+  cost_csv_path:="$PWD/baseline_planned_09.csv"
+```
+
+Require clean execution and endpoint verification. Stop the T6 logger with Ctrl+C. Do not include Return Home in the measured trial.
+
+### T6 — Plot A
+
+```bash
+python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
+  baseline_measured_09.csv --out-dir baseline_measured_09_full
+xdg-open baseline_measured_09_full
+```
+
+## 6. Experiment B — TCP Speed Optimization (10)
+
+Keep T1–T3 unchanged.
+
+### T5 — Return Home again
+
+```bash
+ros2 launch panda_moveit return_home.launch.py execute:=false
+```
+
+After successful preview and with no active motion goal:
+
+```bash
+ros2 launch panda_moveit return_home.launch.py execute:=true
+```
+
+Verify the same measured initial joint configuration as A.
+
+### T6 — Record new data
+
+```bash
+cd ~/fr3_experiments/evaluation
+ros2 launch panda_moveit experiment_evaluation.launch.py \
+  output_csv:="$PWD/baseline_measured_10.csv"
+```
+
+### T4 — Preview
+
+```bash
+cd ~/fr3_experiments/evaluation
+ros2 param get /experiment_logger output_csv
+wc -l baseline_measured_10.csv
+```
+
+Require the matching active logger, growing data rows and frozen reference.
+
+```bash
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo application:=surfacing \
+  timing_mode:=tcp_speed target_tcp_speed_mm_s:=10.0 \
+  speed_report:=true execute:=false \
+  cost_csv_path:="$PWD/baseline_preview_10.csv"
+```
+
+Check TCP SPEED selected, selected_Cv, mean_mm_s, rmse_mm_s, in_band and clean preview exit. A TOTG fallback is not proof of optimization. Rejected candidates can be normal if a different candidate passes all checks.
+
+### T4 — Execute
+
+Only after successful preview, with the same recording and fresh output paths, isolated simulation and all validation checks enabled:
+
+```bash
+ros2 launch panda_moveit reference_tracking.launch.py \
+  profile:=fr3_gazebo application:=surfacing \
+  timing_mode:=tcp_speed target_tcp_speed_mm_s:=10.0 \
+  speed_report:=true execute:=true \
+  cost_csv_path:="$PWD/baseline_planned_10.csv"
+```
+
+Check timing selection again after replanning, clean traversal completion and endpoint verification. Stop T6 with Ctrl+C.
+
+### T6 — Plot B
+
+```bash
+python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
+  baseline_measured_10.csv --out-dir baseline_measured_10_full
+xdg-open baseline_measured_10_full
+```
+
+## 7. Latest planning evidence and diagnostics
+
+Successful December 2 preview on the Section 4 line (execute=false):
+
+| Planned metric | Value |
+| --- | --- |
+| Selected candidate | local_0.750000_1.000000_rest_to_rest |
+| Original Cv | 64.55969331 |
+| Selected Cv | 0.00701453 |
+| Mean TCP speed | 10.08817 mm/s |
+| Speed RMSE | 0.83753 mm/s |
+| Time within target band | 41.2% |
+| Process trajectory duration | 11.22606 s |
+| Minimum joint margin | 0.72303791 rad |
+| Minimum singular value | 0.16238222 |
+| Invalid samples | 0 |
+
+Earlier failures on the low-Z line were caused by Joint 4 margin (0.00445 rad at the start, below the required 0.01 rad). On the new line, some candidates violated Joint 3 acceleration limits but a valid candidate was selected. No constraints were relaxed. Preview finished cleanly; actual optimized execution and measured improvement are not yet established by the supplied evidence.
+
+If preview or execution rejects all candidates, inspect the first constraint failure. Time scaling cannot repair an invalid joint waypoint. Do not disable validation.
+
+<details>
+<summary>Additional diagnostic commands (T5)</summary>
+
+```bash
+ros2 node info /experiment_logger
+ros2 param get /experiment_logger use_sim_time
 ros2 run tf2_ros tf2_echo fr3_link0 fr3_hand_tcp
 ros2 topic echo /joint_states --once
 ros2 topic echo /fr3_arm_controller/controller_state --once
 ```
 
-Run continuous monitors separately; Ctrl+C stops monitoring. See [layer-based debugging commands](../Debugging/README.md).
+Stop continuous commands with Ctrl+C. See [layer-based debugging](../Debugging/README.md).
 
-## 6. Terminal 6 — Record measured data
+</details>
 
-Use the same simulation environment (Section 1). Finish Return Home first. T5 may be used instead of T6; run only one logger.
-
-```bash
-mkdir -p ~/fr3_experiments/evaluation
-cd ~/fr3_experiments/evaluation
-```
-
-```bash
-ros2 launch panda_moveit experiment_evaluation.launch.py \
-  output_csv:="$PWD/baseline_measured_02.csv"
-```
-
-Keep running. Use a new, unused number for each experiment (02, 03, 04, ...). No RUN_DIR, timestamp or tee is required.
-
-## 7. Terminal 4 — Preview and execute
-
-```bash
-cd ~/fr3_experiments/evaluation
-ros2 param get /experiment_logger output_csv
-wc -l baseline_measured_02.csv
-```
-
-Confirm the exact matching CSV, increasing data rows, simulation time and frozen reference. Use the same trial number in every command.
-
-### A. Original planning — TOTG
-
-Preview:
-
-```bash
-ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo application:=baseline execute:=false \
-  cost_csv_path:="$PWD/baseline_preview_02.csv"
-```
-
-Execute only after successful preview, with the logger running, real robot disconnected and no competing motion owner:
-
-```bash
-ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo application:=baseline execute:=true \
-  cost_csv_path:="$PWD/baseline_planned_02.csv"
-```
-
-### B. Constant TCP speed experiment — TOTG vs. TCP timing (10 mm/s)
-
-**Goal:** make the TCP linear speed nearly constant during the working region without violating trajectory constraints.
-
-Local TCP Speed V1 and Evaluation V1 are required. The new timing arguments and evaluation launch are not in the checked GitHub main version. Verify the installed arguments:
-
-```bash
-ros2 launch panda_moveit reference_tracking.launch.py --show-args
-```
-
-Use the same fixed-orientation 100 mm line, home configuration, controller, scaling factors, surfacing preset and process region for both runs. Change only timing_mode. Use one traversal; no raster yet. The trial numbers below are examples; select unused numbers if necessary.
-
-| | A — Original timing | B — Optimized timing |
-| --- | --- | --- |
-| application | surfacing | surfacing |
-| timing_mode | totg | tcp_speed |
-| target_tcp_speed_mm_s | 10.0 (reference) | 10.0 (optimization target) |
-| Measured CSV | baseline_measured_06.csv | baseline_measured_07.csv |
-| Planned CSV | baseline_planned_06.csv | baseline_planned_07.csv |
-
-#### T3 — Common linear reference
-
-```bash
-ros2 run panda_reference_trajectories reference_generator --ros-args \
-  -p frame_id:=fr3_link0 \
-  -p path_topic:=/fr3_reference/cartesian_path \
-  -p path_type:=linear \
-  -p orientation_x:=1.0 -p orientation_y:=0.0 \
-  -p orientation_z:=0.0 -p orientation_w:=0.0 \
-  -p start_x:=0.207 -p start_y:=0.150 -p start_z:=0.200 \
-  -p goal_x:=0.207 -p goal_y:=0.250 -p goal_z:=0.200 \
-  -p step_size:=0.005
-```
-
-This is the latest reported line (21 reference poses, 100% Cartesian completion), not a validated optimized trajectory. At 10 mm/s, 5 mm of travel takes 0.5 s at steady speed. The 100 mm line would take 10 s without ramps. If this reference is infeasible, choose a feasible line and repeat **both** experiments.
-
-#### Experiment A — TOTG (without TCP speed optimization)
-
-T6: after Return Home, start recording.
-
-```bash
-cd ~/fr3_experiments/evaluation
-ros2 launch panda_moveit experiment_evaluation.launch.py \
-  output_csv:="$PWD/baseline_measured_06.csv"
-```
-
-T4: preview.
-
-```bash
-cd ~/fr3_experiments/evaluation
-ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo application:=surfacing \
-  timing_mode:=totg target_tcp_speed_mm_s:=10.0 \
-  speed_report:=true execute:=false \
-  cost_csv_path:="$PWD/baseline_preview_06.csv"
-```
-
-T4: after successful preview, verify the logger's output path and growing data rows, isolated simulation and unused execution outputs.
-
-```bash
-ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo application:=surfacing \
-  timing_mode:=totg target_tcp_speed_mm_s:=10.0 \
-  speed_report:=true execute:=true \
-  cost_csv_path:="$PWD/baseline_planned_06.csv"
-```
-
-Require successful execution and endpoint verification. Stop T6 with Ctrl+C. Return Home (T5) and verify the same initial joint state before B.
-
-#### Experiment B — TCP speed optimization
-
-T6: start a new recording.
-
-```bash
-ros2 launch panda_moveit experiment_evaluation.launch.py \
-  output_csv:="$PWD/baseline_measured_07.csv"
-```
-
-T4: preview.
-
-```bash
-ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo application:=surfacing \
-  timing_mode:=tcp_speed target_tcp_speed_mm_s:=10.0 \
-  speed_report:=true execute:=false \
-  cost_csv_path:="$PWD/baseline_preview_07.csv"
-```
-
-Check TCP SPEED selected, baseline_Cv, selected_Cv, mean_mm_s, rmse_mm_s and in_band. A TOTG fallback is not an optimization success. If the preview fails, do not execute.
-
-T4: only after successful preview, all validation checks, matching live logger and fresh execution output paths:
-
-```bash
-ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo application:=surfacing \
-  timing_mode:=tcp_speed target_tcp_speed_mm_s:=10.0 \
-  speed_report:=true execute:=true \
-  cost_csv_path:="$PWD/baseline_planned_07.csv"
-```
-
-Stop T6 after execution. Keep failed trials separate; do not overwrite data or bypass validation.
-
-#### Current blocker — candidate feasibility
-
-Latest observed output (December 2):
-
-```text
-Cartesian path completion: 100.00%
-[TCP timing] Start max velocity: 0.000242718 rad/s; End max velocity: 3.25054e-17 rad/s; Endpoint repair: required
-TCP timing: no validated candidate: No candidate satisfies sampled joint bounds/scaled dynamics/margin
-```
-
-The endpoint repair was triggered, but every timing candidate failed feasibility checks. The specific violated joint/constraint is not yet identified. Inspect the TOTG minimum joint margin and add per-joint constraint diagnostics in constant_tcp_speed.cpp. Time scaling cannot repair a joint waypoint outside the required margin. If the position/margin fails, improve IK or choose a different reference for both experiments; if scaled velocity/acceleration fails, improve the timing candidates. Do not weaken constraints to obtain a curve. Optimized execution remains unverified.
-
-### C. Repeat and compare
+For general repeated tracking (not the A/B test), repeat_count defaults to 1, repeat_mode to ping_pong and pause_between_cycles to 0.5 s. Multiple traversals produce per-cycle planned CSVs.
 
 ![Ping-pong traversal](../figures/fr3_ping_pong.svg)
-
-| Parameter | Default / options |
-| --- | --- |
-| repeat_count | 1; 4 or 10 for repeated traversals (maximum 100) |
-| repeat_mode | ping_pong |
-| pause_between_cycles | 0.5 s |
-
-Defaults can be omitted. Multiple traversals save per-cycle planned CSVs. Application weights score trajectories but do not yet optimize IK; the local TCP timing module is a separate active optimization.
-
-Require clean execution and endpoint verification. Stop the logger with Ctrl+C before Return Home. ROS launch already writes diagnostic logs under ~/.ros/log; saving a separate terminal log is optional.
 
 ## 8. Terminal 6 — Plot results: overview first, zoom second
 
@@ -322,8 +363,8 @@ For a numbered trial:
 ```bash
 cd ~/fr3_experiments/evaluation
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
-  baseline_measured_02.csv --out-dir baseline_measured_02_full
-xdg-open baseline_measured_02_full
+  baseline_measured_09.csv --out-dir baseline_measured_09_full
+xdg-open baseline_measured_09_full
 ```
 
 For an earlier trial, specify its saved path.
@@ -410,12 +451,12 @@ After **both** runs have completed, generate their full recordings in T6:
 ```bash
 cd ~/fr3_experiments/evaluation
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
-  baseline_measured_06.csv --out-dir baseline_measured_06_full
+  baseline_measured_09.csv --out-dir baseline_measured_09_full
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
-  baseline_measured_07.csv --out-dir baseline_measured_07_full
+  baseline_measured_10.csv --out-dir baseline_measured_10_full
 
-xdg-open baseline_measured_06_full
-xdg-open baseline_measured_07_full
+xdg-open baseline_measured_09_full
+xdg-open baseline_measured_10_full
 ```
 
 Use measured TCP position and execution evidence to locate the same physical processing region in each trial (for example, the middle 80 mm if the configured process fractions are 0.1 and 0.9). The two time windows will generally be different. Do not select windows merely because their speeds look flat.
@@ -425,28 +466,28 @@ read -r -p "TOTG process start and end (s): " A_START A_END
 read -r -p "Optimized process start and end (s): " B_START B_END
 
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
-  baseline_measured_06.csv --out-dir baseline_measured_06_process \
+  baseline_measured_09.csv --out-dir baseline_measured_09_process \
   --start "$A_START" --end "$A_END" --target-mm-s 10
 
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_experiment.py \
-  baseline_measured_07.csv --out-dir baseline_measured_07_process \
+  baseline_measured_10.csv --out-dir baseline_measured_10_process \
   --start "$B_START" --end "$B_END" --target-mm-s 10
 
-xdg-open baseline_measured_06_process
-xdg-open baseline_measured_07_process
+xdg-open baseline_measured_09_process
+xdg-open baseline_measured_10_process
 ```
 
 For the local V1 comparison script, if installed, first verify that the execution produced both planned speed reports for B:
 
 ```bash
-ls -lh baseline_planned_07.csv*
+ls -lh baseline_planned_10.csv*
 python3 ~/panda_franka_robot/src/panda_moveit/scripts/plot_speed_comparison.py \
-  --totg baseline_planned_07.csv.totg_tcp_speed.csv \
-  --planned baseline_planned_07.csv.tcp_speed.csv \
-  --measured baseline_measured_07.csv \
+  --totg baseline_planned_10.csv.totg_tcp_speed.csv \
+  --planned baseline_planned_10.csv.tcp_speed.csv \
+  --measured baseline_measured_10.csv \
   --start "$B_START" --end "$B_END" \
-  --out tcp_speed_comparison_07.png
-xdg-open tcp_speed_comparison_07.png
+  --out tcp_speed_comparison_10.png
+xdg-open tcp_speed_comparison_10.png
 ```
 
 This figure compares target, original TOTG planned speed, optimized planned speed and B's measured speed by spatial progress. It is not a time-synchronized tracking error, nor does it contain A's measured speed. Compare the two measured process summaries separately. The within-run planned comparison controls IK waypoint differences; separate execution trials may replan to different IK configurations, so verify comparable joint paths.
@@ -467,7 +508,7 @@ Here m_k marks the predefined process region. Use time weighting for irregular s
 | Joint velocity / acceleration peaks | Pending | Pending | Within limits |
 | TCP path / orientation error | Pending | Pending | Within configured tolerance |
 | Joint margin / singularity | Pending | Pending | No unacceptable degradation |
-| Execution success | Pending | Blocked in latest attempt | Both pass |
+| Execution success | Pending | Preview passed; execution unverified | Both pass |
 
 No measured improvement can be claimed until matched runs succeed. If planned speed is not constant, investigate retiming; if planned speed is constant but measured speed is not, investigate controller tracking and feedback. Repeat matched trials to assess repeatability.
 
@@ -490,13 +531,13 @@ The screenshot alone does not establish which plateau is the process or the exac
 
 ```text
 evaluation/
-├── baseline_measured_02.csv
-├── baseline_preview_02.csv
-├── baseline_planned_02.csv
-├── baseline_measured_02_full/
-├── baseline_measured_03.csv
-├── baseline_preview_03.csv
-└── baseline_planned_03.csv
+├── baseline_measured_09.csv
+├── baseline_preview_09.csv
+├── baseline_planned_09.csv
+├── baseline_measured_09_full/
+├── baseline_measured_10.csv
+├── baseline_preview_10.csv
+└── baseline_planned_10.csv
 ```
 
 ![Repeatable experiment protocol](../figures/fr3_experiment_cycle.svg)
@@ -511,7 +552,7 @@ Keep initial joint state, reference, model, scene, limits and controller setting
 | No clock / missing logger | Communication / simulation | Verify domain 10, publisher and advancing clock |
 | Cartesian completion <100% | Motion planning | Check reachability, IK, collision and limits |
 | Sampled joint limit violation | Trajectory validation | Inspect position, velocity and acceleration; replan |
-| TCP timing: no validated candidate | Timing feasibility | Inspect joint margin and scaled dynamics; see Section 7B |
+| TCP timing: no validated candidate | Timing feasibility | Inspect joint margin and scaled dynamics; see Section 7 |
 | Stops at segment 1/2 | Execution / control | Check action servers, controller state and MoveIt logs |
 | Output exists or is empty | Evaluation / storage | Choose an unused numbered CSV path |
 | Cannot open cost CSV | Shell / storage | Check directory and write permission; [historical RUN_DIR issue](../Debugging/README.md#81-missing-run_dir-across-terminals) |
