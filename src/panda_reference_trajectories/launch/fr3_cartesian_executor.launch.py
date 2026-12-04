@@ -43,7 +43,7 @@ def generate_launch_description():
         ]), value_type=str)
     }
     robot_description_semantic = {
-        'robot_description_semantic': ParameterValue(Command([
+        'robot_description_semantic': ParameterValue(Command([https://sarcomeredynamics.com/home
             FindExecutable(name='xacro'), ' ', srdf_xacro,
             ' hand:=', hand,
             ' ee_id:=', ee_id,

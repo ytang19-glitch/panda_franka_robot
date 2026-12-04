@@ -1,0 +1,13 @@
+experiment_logger:
+  ros__parameters:
+    use_sim_time: true
+    planning_group: fr3_arm
+    base_link: fr3_link0
+    tcp_link: fr3_hand_tcp
+    joint_states_topic: /joint_states
+    reference_topic: /fr3_reference/cartesian_path
+    characteristic_length: 0.30  # Same scale as cost_weights.yaml
+    sample_rate_hz: 100.0         # Maximum recorded rate, not controller rate
+    max_difference_gap_s: 0.10
+    max_state_age_s: 0.50
+    output_csv: /tmp/fr3_measured.csv

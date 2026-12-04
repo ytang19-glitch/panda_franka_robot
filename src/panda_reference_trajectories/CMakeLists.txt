@@ -44,6 +44,7 @@ target_include_directories(reference_generator PUBLIC
   $<INSTALL_INTERFACE:include>
 )
 
+
 ament_target_dependencies(reference_generator
   rclcpp
   geometry_msgs
@@ -97,5 +98,19 @@ install(
   DESTINATION include
 )
 
+
+foreach(directory launch config)
+  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${directory}")
+    install(DIRECTORY ${directory}
+      DESTINATION share/${PROJECT_NAME}
+    )
+  endif()
+endforeach()
+
+
+install(
+  DIRECTORY launch/
+  DESTINATION share/${PROJECT_NAME}/launch
+)
 
 ament_package()

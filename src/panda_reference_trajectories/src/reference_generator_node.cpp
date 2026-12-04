@@ -43,11 +43,24 @@ public:
     const double goal_z =
       declare_parameter<double>("goal_z", 0.35);
 
+
+    // CHANGED: read orientation parameters.
+    // Defaults approximately match reported FR3 TCP orientation 
+    // Corresponding code: ros2 run tf_ros tf_echo fr3_link0 fr3_hand_tcp
+    // This is a fixed desired orientation, not a live robot-state reading.
+
+
+    //Parameters for linear path generation
+
+    //Parameters for linear path generation
     const double step_size =
       declare_parameter<double>("step_size", 0.005);
 
     const std::string path_type =
       declare_parameter<std::string>("path_type", "linear");
+
+
+    //Parameters for arc path generation
 
     const double radius =
       declare_parameter<double>("radius", 0.05);
@@ -55,6 +68,19 @@ public:
       declare_parameter<double>("start_angle", 0.0);
     const double end_angle =
       declare_parameter<double>("end_angle", 1.5707963267948966);
+
+    //Parameters for raster path generation
+
+    const double width =
+      declare_parameter<double>("width", 0.10);
+
+    const double height =
+      declare_parameter<double>("height", 0.04);
+
+    const double line_spacing =
+      declare_parameter<double>("line_spacing", 0.01);
+
+
 
     // CHANGED: read orientation parameters.
     // Defaults approximately match your reported FR3 TCP orientation.
@@ -69,6 +95,8 @@ public:
       declare_parameter<double>("orientation_w", 0.049);
 
     // CHANGED: reject invalid quaternions and normalize valid ones.
+    // quaternion_norm < 1e-12 ensures that the quaternion is not too close to zero, which would be invalid.
+    //quaternion_norm is engineered to be a small positive number to avoid division by zero and ensure numerical stability.
     const double quaternion_norm =
       std::sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
 
@@ -101,9 +129,12 @@ public:
     } else if (path_type == "arc") {
       waypoints = generateArcPath(
         start, radius, start_angle, end_angle, step_size);
+    } else if (path_type == "raster") {
+      waypoints = generateRasterPath(
+        start, width, height, line_spacing, step_size);
     } else {
       throw std::runtime_error(
-        "Invalid path_type parameter: " + path_type);
+        "Unknown path_type parameter: " + path_type);
     }
 
     if (waypoints.empty()) {
@@ -162,6 +193,7 @@ public:
       path_topic.c_str(),
       frame_id.c_str());
   }
+bot$ ros2 launch panda_moveit reference_tracking.launch.py   profile:=fr3_gazebo   application:=baseline   repeat_count:=4   repeat_mode:=ping_pong   pause_between_cycles:=0.5   execute:=true   cost_csv_path:=/tmp/fr3_repeat_test.csv   2>&1 | tee /tmp/fr3_repeat_v4.log
 
 private:
   nav_msgs::msg::Path cartesian_path_;
