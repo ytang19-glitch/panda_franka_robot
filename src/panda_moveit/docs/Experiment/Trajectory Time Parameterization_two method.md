@@ -18,18 +18,9 @@ Keep the Cartesian path, IK configuration, controller, scaling factors and simul
 
 ## 2. System architecture
 
-~~~mermaid
-flowchart TD
-    A[Cartesian reference path] --> B[Inverse kinematics]
-    B --> C[Joint-space waypoints]
-    C --> D[Experiment A: TOTG]
-    C --> E[Experiment B: TCP speed retiming]
-    D --> F[Timed joint trajectory]
-    E --> F
-    F --> G[Validation and trajectory controller]
-    G --> H[Measured TCP speed and joint states]
-    H --> I[Experimental evaluation]
-~~~
+![Trajectory timing architecture — TOTG versus constant TCP speed](tcp_timing_method_architecture.svg)
+
+*Figure 1. Shared geometric input, two timing objectives and common execution validation.*
 
 A geometric path specifies **where** the robot moves; time parameterization specifies **when** it reaches each waypoint.
 
