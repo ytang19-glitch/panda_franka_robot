@@ -120,6 +120,8 @@ ros2 param get /controller_manager use_sim_time
 
 Verify that clock values advance, not just that messages arrive. Check Gazebo is not paused.
 
+Detailed diagnosis and recovery: [Gazebo clock topics and Return Home feedback timeout (中文)](Gazebo/README.md).
+
 ## 8. Evaluation / logging
 
 ```bash
