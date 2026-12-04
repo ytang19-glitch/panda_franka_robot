@@ -152,11 +152,9 @@ Assuming 5 mm waypoint spacing:
 | Segment duration | 0.5 s |
 | Ideal constant-speed duration | 10 s |
 
-~~~text
-P0 ---- P1 ---- P2 ---- P3 ---- ... ---- P20
-0 mm    5 mm   10 mm   15 mm            100 mm
-0 s     0.5 s  1.0 s   1.5 s            10 s
-~~~
+![Cartesian distance-based retiming](tcp_retiming_waypoints.svg)
+
+*Figure 2. Nominal timing of the first five segments.*
 
 The 10 s duration excludes additional time required for acceleration and deceleration if the robot starts and ends at rest.
 
@@ -200,16 +198,9 @@ for (std::size_t k = 1;
 
 ## 5. Expected velocity profiles
 
-~~~text
-TCP speed
-  ^
-  |       /\___/\___/\          A: TOTG (illustrative)
-  |      /           \
-  |10 --/-----------------\---  B: target working speed
-  |    /                   \
-  |___/_____________________\_> time
-     ramp    working     ramp
-~~~
+![Expected TCP speed profiles](tcp_speed_profiles.svg)
+
+*Figure 3. Schematic comparison of the two timing methods.*
 
 This figure illustrates the hypothesis only. Actual profiles must be obtained from Experiments 09 and 10. TOTG is not necessarily faster than the target at every point.
 
