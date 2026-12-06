@@ -1,3 +1,33 @@
+# Cost function: Surfacing versus baseline
+
+
+Configuration:
+```bash
+reference_tracker:
+  ros__parameters:
+    application_name: surfacing
+
+    joint_cost_weight: 5.0
+    singularity_cost_weight: 10.0
+    collision_cost_weight: 10.0
+    smoothness_cost_weight: 3.0
+    joint_limit_cost_weight: 5.0
+    orientation_cost_weight: 10.0
+    wrist_cost_weight: 0.0
+    
+    singularity_margin_mode: true
+    # J5 restriction intentionally disabled for Panda/FR3.
+    # Experimental straight-line timing V1; CLI can override these values.
+    target_tcp_speed_mm_s: 10.0
+    process_start_fraction: 0.1
+    process_end_fraction: 0.9
+    tcp_speed_cost_weight: 1.0
+    tcp_acceleration_cost_weight: 0.01
+    tcp_minimum_joint_margin_rad: 0.01
+```
+
+
+
 
 
 ## Evaluation matrics:
