@@ -1,6 +1,6 @@
 # Cost function: Surfacing versus baseline
 
-
+```bash
 Configuration:
 ```bash
 reference_tracker:
@@ -25,7 +25,13 @@ reference_tracker:
     tcp_acceleration_cost_weight: 0.01
     tcp_minimum_joint_margin_rad: 0.01
 ```
+```
 
+Initial reference trajectory:
+
+```bash
+ros2 run panda_reference_trajectories reference_generator --ros-args   -p frame_id:=fr3_link0   -p path_topic:=/fr3_reference/cartesian_path   -p path_type:=raster   -p orientation_x:=1.0   -p orientation_y:=0.0   -p orientation_z:=0.0   -p orientation_w:=0.0   -p start_x:=0.307   -p start_y:=0.025   -p start_z:=0.487   -p width:=0.100   -p height:=0.020   -p line_spacing:=0.005   -p step_size:=0.005
+```
 
 
 
