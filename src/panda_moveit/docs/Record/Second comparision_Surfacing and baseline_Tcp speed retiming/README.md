@@ -66,6 +66,23 @@ Surfacing:
 
 
 
+### joint margin:
+
+Baseline:
+
+
+
+
+
+surfacing:
+
+<img width="1440" height="720" alt="joint_margin" src="https://github.com/user-attachments/assets/de70c6a5-29a1-4a47-b336-8f76842e826c" />
+
+
+
+
+
+
 
 
 
