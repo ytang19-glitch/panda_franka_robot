@@ -21,6 +21,9 @@ def setup(context):
     repeat_count = int(LaunchConfiguration('repeat_count').perform(context))
     repeat_mode = LaunchConfiguration('repeat_mode').perform(context)
     pause = float(LaunchConfiguration('pause_between_cycles').perform(context))
+    optimize_margin = LaunchConfiguration('optimize_joint_margin').perform(context).lower()
+    if optimize_margin not in ('auto', 'true', 'false'):
+        raise RuntimeError('optimize_joint_margin must be auto, true or false')
     if not 1 <= repeat_count <= 100 or repeat_mode != 'ping_pong' or not 0 <= pause <= 10:
         raise RuntimeError('repeat_count 1..100, repeat_mode ping_pong, pause 0..10 seconds')
     if repeat_count > 1 and profile != 'fr3_gazebo':
@@ -54,6 +57,8 @@ def setup(context):
                    'repeat_count': repeat_count, 'repeat_mode': repeat_mode,
                    'pause_between_cycles': pause,
                    'cost_csv_path': ParameterValue(LaunchConfiguration('cost_csv_path'), value_type=str)})
+    if optimize_margin != 'auto':
+        params.append({'optimize_joint_margin': optimize_margin == 'true'})
     return [Node(package='panda_moveit', executable='reference_tracker', output='screen', parameters=params)]
 
 
@@ -62,6 +67,7 @@ def generate_launch_description():
         DeclareLaunchArgument('profile', default_value='panda_gazebo'),
         DeclareLaunchArgument('application', default_value='baseline'),
         DeclareLaunchArgument('execute', default_value='false'),
+        DeclareLaunchArgument('optimize_joint_margin', default_value='auto'),
         DeclareLaunchArgument('cost_csv_path', default_value=''),
         DeclareLaunchArgument('repeat_count', default_value='1'),
         DeclareLaunchArgument('repeat_mode', default_value='ping_pong'),

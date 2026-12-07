@@ -26,7 +26,9 @@ void validateTiming(const moveit_msgs::msg::RobotTrajectory& t,const std::string
 void validateExecutionSamples(const planning_scene::PlanningScene& scene,
   const moveit_msgs::msg::RobotTrajectory& t,const std::string& group,
   const std::string& tcp,const std::string& frame,
-  const std::vector<geometry_msgs::msg::Pose>& reference,double ptol,double rtol) {
+  const std::vector<geometry_msgs::msg::Pose>& reference,double ptol,double rtol,double minimum_joint_margin) {
+  if (!std::isfinite(minimum_joint_margin) || minimum_joint_margin < 0.0)
+    throw std::invalid_argument("Invalid execution joint-margin floor");
   validateTiming(t,"Execution preflight");
   const auto& jt=t.joint_trajectory;
   const auto model=scene.getRobotModel();
@@ -89,7 +91,8 @@ void validateExecutionSamples(const planning_scene::PlanningScene& scene,
         const double acc=(2*c2+u*(6*c3+u*(12*c4+u*20*c5)))/(dt*dt);
         const auto& bounds=model->getVariableBounds(jt.joint_names[j]);
         if(!std::isfinite(q[j])||!std::isfinite(v)||!std::isfinite(acc)||
-           q[j]<bounds.min_position_-1e-8||q[j]>bounds.max_position_+1e-8||
+           q[j]<bounds.min_position_+minimum_joint_margin-1e-8||
+           q[j]>bounds.max_position_-minimum_joint_margin+1e-8||
            v<bounds.min_velocity_-1e-6||v>bounds.max_velocity_+1e-6||
            acc<bounds.min_acceleration_-1e-6||acc>bounds.max_acceleration_+1e-6)
           throw std::runtime_error("Sampled joint limit violation: "+jt.joint_names[j]);

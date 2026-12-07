@@ -14,5 +14,5 @@ void validateExecutionSamples(const planning_scene::PlanningScene& scene,
   const moveit_msgs::msg::RobotTrajectory& trajectory,
   const std::string& group, const std::string& tcp, const std::string& frame,
   const std::vector<geometry_msgs::msg::Pose>& reference,
-  double position_tolerance, double orientation_tolerance);
+  double position_tolerance, double orientation_tolerance, double minimum_joint_margin = 0.0);
 }
