@@ -13,18 +13,6 @@
 | T3 | Experiment manager: planning, execution, logging, plotting | Run for each trial |
 | T4 | Return Home and diagnostics | Before each execution trial, after T3 has finished |
 
-```mermaid
-flowchart TD
-    T1["T1: Gazebo + MoveIt2"] --> T2["T2: Fixed raster reference"]
-    T1 --> H["T4: Return Home"]
-    T2 --> A["T3: A — Single-start IK"]
-    H --> A
-    A --> R["T4: Return Home again"]
-    R --> B["T3: B — Multi-start IK"]
-    T2 --> B
-    B --> E["Compare planned and measured joint margins"]
-    A --> E
-```
 
 ## 2. Terminal 1 — Robot infrastructure
 
