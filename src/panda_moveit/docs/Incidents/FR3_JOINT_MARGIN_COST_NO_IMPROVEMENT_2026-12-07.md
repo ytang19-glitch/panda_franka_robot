@@ -3,6 +3,14 @@
 **Date:** 2026-12-07  
 **Status:** Diagnosis documented; improving the minimum margin still requires an implemented and validated optimization change.
 
+
+## Before application of cost function 
+<img width="1440" height="720" alt="joint_margin" src="https://github.com/user-attachments/assets/4af84f28-cc12-4775-b813-6aa43a5bcd46" />
+
+
+## After
+<img width="1440" height="720" alt="joint_margin" src="https://github.com/user-attachments/assets/37193022-72b7-4c67-a400-a8b3146bd7ea" />
+
 Adding a joint-limit cost does not by itself change the joint trajectory. In the checked-in tracker, it is evaluated **after planning and time parameterization**, so its weight affects the reported score. A second issue can explain the zero cost in the supplied log: the joint-margin penalty becomes zero at or above its desired-margin threshold.
 
 For the user's locally modified optimizer, there is an additional bottleneck: **if the first process configuration is fixed and already has the smallest margin, improving later configurations cannot increase the minimum over the whole path.**
@@ -10,6 +18,7 @@ For the user's locally modified optimizer, there is an additional bottleneck: **
 ## Evidence and version scope
 
 Repository behavior below was checked against [main at 27bc2452aec4](https://github.com/ytang19-glitch/panda_franka_robot/commit/27bc2452aec467b4382ef524120c0c074645623d). The numerical results and the local optimizer settings below were supplied by the user; their full logs, CSV files and local patch are not included in this incident. ROS/Gazebo was not rerun for this documentation update.
+
 
 | Finding | Evidence / status |
 | --- | --- |
