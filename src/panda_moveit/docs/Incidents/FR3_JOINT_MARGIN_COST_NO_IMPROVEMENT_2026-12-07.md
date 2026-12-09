@@ -4,10 +4,6 @@
 
 **The checked-in tracker scores an existing trajectory; its cost weights do not change the joint path.** Even when connected to an optimizer, the current movement and joint-limit costs do not directly maximize the minimum margin.
 
-![Four reasons joint costs may leave the minimum margin unchanged: scoring after planning, movement versus margin, a zero-penalty threshold, and an average penalty that hides the worst point.](figures/fr3_joint_margin_cost_explanation.png)
-
-*Figure 1. A–C explain the checked-in code. B and D use illustrative one-joint examples, not measured FR3 trajectories. The 0.23125247 rad marker in C is user-reported.*
-
 ## Four causes
 
 For bounded joint $j$ at sample $k$, its distance to the nearer limit and the sampled path minimum are:
@@ -17,12 +13,12 @@ d_{k,j}=\min(q_{k,j}-q_j^{\min},\ q_j^{\max}-q_{k,j}),
 \qquad M=\min_{k,j}d_{k,j}.
 $$
 
-| Figure | Cause | Why the minimum can stay unchanged |
+| # | Cause | Why the minimum can stay unchanged |
 | --- | --- | --- |
-| **A** | **Scoring without optimization** | `computeCartesianPath()` and `timeParameterize()` run before `scoreProcess()`, which logs `SCORING ONLY`. Weights change the reported score, without feeding back into IK or path selection. |
-| **B** | **Movement cost is a different objective** | `joint_cost` penalizes $\sum_j w_j(q_{k,j}-q_{k-1,j})^2$. Small joint movements can occur close to a limit; they do not imply a large margin. |
-| **C** | **The limit penalty becomes zero above its threshold** | `joint_limit_cost` uses $[\max(0,1-d_{k,j}/m_{\mathrm{desired}})]^2$. With the default $m_{\mathrm{desired}}=0.20$ rad, a path minimum of $0.23125247$ rad gives zero penalty at every sample. A larger weight still multiplies zero. |
-| **D** | **An average penalty does not target the worst point** | The tracker averages the limit penalty over bounded joints and samples. An optimizer could lower that average by improving other points while leaving the minimum unchanged. |
+| **1** | **Scoring without optimization** | `computeCartesianPath()` and `timeParameterize()` run before `scoreProcess()`, which logs `SCORING ONLY`. Weights change the reported score, without feeding back into IK or path selection. |
+| **2** | **Movement cost is a different objective** | `joint_cost` penalizes $\sum_j w_j(q_{k,j}-q_{k-1,j})^2$. Small joint movements can occur close to a limit; they do not imply a large margin. |
+| **3** | **The limit penalty becomes zero above its threshold** | `joint_limit_cost` uses $[\max(0,1-d_{k,j}/m_{\mathrm{desired}})]^2$. With the default $m_{\mathrm{desired}}=0.20$ rad, a path minimum of $0.23125247$ rad gives zero penalty at every sample. A larger weight still multiplies zero. |
+| **4** | **An average penalty does not target the worst point** | The tracker averages the limit penalty over bounded joints and samples. An optimizer could lower that average by improving other points while leaving the minimum unchanged. |
 
 **Read the right output:** `joint_margin` is the averaged, dimensionless penalty; `min_joint_margin_rad` is the smallest sampled distance in radians. `joint_cost_weight` scales movement, while `joint_limit_cost_weight` scales the limit penalty. Confirm the runtime threshold; an eight-decimal log can also round a tiny penalty to zero.
 
@@ -64,7 +60,7 @@ Code checked at [3cb2b9a0aa11](https://github.com/ytang19-glitch/panda_franka_ro
 
 - [Planning and retiming](https://github.com/ytang19-glitch/panda_franka_robot/blob/3cb2b9a0aa1170467dc1aa4e0a42d4b3513feaf1/src/panda_moveit/src/reference_tracker.cpp#L288), [scoring](https://github.com/ytang19-glitch/panda_franka_robot/blob/3cb2b9a0aa1170467dc1aa4e0a42d4b3513feaf1/src/panda_moveit/src/reference_tracker.cpp#L346), and [execution-time replanning](https://github.com/ytang19-glitch/panda_franka_robot/blob/3cb2b9a0aa1170467dc1aa4e0a42d4b3513feaf1/src/panda_moveit/src/reference_tracker.cpp#L675).
 - [Movement cost](../../src/cost_functions/joint_cost.cpp), [limit penalty](../../src/cost_functions/joint_limit_cost.cpp), [default threshold](../../config/cost_weights.yaml), and [surfacing weights](../../config/applications/surfacing.yaml).
-- [Vector figure](figures/fr3_joint_margin_cost_explanation.svg), [figure source](figures/plot_fr3_joint_margin_cost.py), and [earlier scoring-only incident](iSSUE.md).
+- [Earlier scoring-only incident](iSSUE.md).
 
 <details>
 <summary>Original user-supplied before/after plots</summary>
