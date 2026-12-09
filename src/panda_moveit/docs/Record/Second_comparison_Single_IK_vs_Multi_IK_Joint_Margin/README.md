@@ -139,43 +139,18 @@ Paired CSVs and run metadata are not attached to this record, so no numerical im
 
 The original **Baseline** and **Surfacing** labels are retained because the embedded images have no paired run IDs in this record. Associate each plot with its source CSV and planning mode before using it as A/B evidence for multi-IK.
 
-### TCP speed
+###  Single-Start IK vs Multi-Start IK for Joint Margin
 
-**Baseline — original label**
+**Surfacing f**
+<img width="1440" height="720" alt="joint_margin" src="https://github.com/user-attachments/assets/b17451c4-76d2-4b38-86db-197c6237b4b6" />
 
-![Original baseline TCP-speed plot](https://github.com/user-attachments/assets/36a585db-8b56-459e-a695-ea5b6cbd69d1)
 
-**Surfacing — original label**
+**Surfacing — Multi-Start IK F**
 
-![Original surfacing TCP-speed plot](https://github.com/user-attachments/assets/11efa5f1-ac70-42a1-80ac-302d2d8be036)
+<img width="1440" height="720" alt="joint_margin" src="https://github.com/user-attachments/assets/3cac2117-2106-44e4-9dd7-a7b5de4f170a" />
 
-### Orientation error
 
-**Baseline — original label**
 
-![Original baseline orientation-error plot](https://github.com/user-attachments/assets/4f6556b7-5bee-40b7-900d-c7d7ff658223)
-
-**Surfacing — original label**
-
-![Original surfacing orientation-error plot](https://github.com/user-attachments/assets/9efe3de5-6cf9-410d-aebc-860ed1f90984)
-
-### Jacobian condition number
-
-**Baseline — original label**
-
-![Original baseline condition-number plot](https://github.com/user-attachments/assets/f3ae4f69-dc68-462e-8eee-796d28d0b823)
-
-**Surfacing — original label**
-
-![Original surfacing condition-number plot](https://github.com/user-attachments/assets/dad84da8-4b45-4029-9c79-611425508e72)
-
-### Joint margin
-
-**Baseline:** no joint-margin figure was attached in the original record.
-
-**Surfacing — original label**
-
-![Original surfacing joint-margin plot](https://github.com/user-attachments/assets/de70c6a5-29a1-4a47-b336-8f76842e826c)
 
 ## 6. Interpretation
 
