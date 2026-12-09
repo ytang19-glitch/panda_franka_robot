@@ -2,7 +2,12 @@
 
 **Incident:** 2026-12-07 · **Updated:** 2026-12-09 · **Status:** Diagnosis; optimization changes remain unvalidated.
 
-**The checked-in tracker scores an existing trajectory; its cost weights do not change the joint path.** Even when connected to an optimizer, the current movement and joint-limit costs do not directly maximize the minimum margin.
+**Main reasons the minimum joint margin did not improve:**
+
+1. **The worst first waypoint is fixed (reported local patch).** Its margin of **0.23125247 rad** caps the whole-path minimum; improving later waypoints cannot raise that bound.
+2. **Costs only score the path (checked-in tracker).** They run after planning and retiming, so increasing weights does not update the joint configurations.
+3. **The objective does not directly maximize the minimum.** `joint_cost` penalizes movement; the limit penalty is zero above **0.20 rad**; a lower average penalty can leave the worst point unchanged.
+4. **The search and task constraints restrict alternatives.** The reported **0.15 rad** local radius may miss other IK configurations. Alternatives must preserve the TCP pose, collision clearance, continuity and **10 mm/s** process speed.
 
 ![Three redundant arm postures with identical link lengths, the same relative TCP position, and the same downward tool orientation.](figures/fr3_multiple_start_ik.png)
 
