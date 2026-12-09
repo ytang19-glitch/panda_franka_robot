@@ -4,6 +4,10 @@
 
 **The checked-in tracker scores an existing trajectory; its cost weights do not change the joint path.** Even when connected to an optimizer, the current movement and joint-limit costs do not directly maximize the minimum margin.
 
+![Three redundant arm postures with identical link lengths, the same relative TCP position, and the same downward tool orientation.](figures/fr3_multiple_start_ik.png)
+
+*Figure 1. Planar schematic: the arms are shown in translated coordinate frames. Colors distinguish IK alternatives, not measured margin rankings.*
+
 ## Four causes
 
 For bounded joint $j$ at sample $k$, its distance to the nearer limit and the sampled path minimum are:
@@ -32,7 +36,15 @@ $$
 
 Improving later points cannot lift this bound. A different IK solution for the first TCP pose requires a valid approach from the measured robot state; changing the first joint vector alone is insufficient.
 
+![Illustrative before and after joint-margin profiles whose first waypoint remains locked at 0.23125247 rad, keeping both whole-path minima unchanged.](figures/fr3_locked_first_waypoint.png)
+
+*Figure 2. Illustrative 112-point profiles; only the first-point margin is taken from the user-reported experiment.*
+
 The reported **0.15 rad** per-joint search radius may miss other configurations. Pose, collision, continuity and rate constraints may also restrict improvement; the active constraint has not been identified. A reported candidate peaking at **5.551 mm/s**, with zero cruise duration, does not satisfy the **10 mm/s** process requirement.
+
+![A limited local search region around the initial IK configuration and a separate region containing a possible better IK solution.](figures/fr3_local_search_limit.png)
+
+*Figure 3. Conceptual search landscape; multiple starting IK solutions can explore beyond a restricted local neighborhood.*
 
 These local settings and results are user-reported. The patch, complete logs and CSVs are absent from this incident and were not verified against the checked-in tracker.
 
@@ -61,6 +73,7 @@ Code checked at [3cb2b9a0aa11](https://github.com/ytang19-glitch/panda_franka_ro
 - [Planning and retiming](https://github.com/ytang19-glitch/panda_franka_robot/blob/3cb2b9a0aa1170467dc1aa4e0a42d4b3513feaf1/src/panda_moveit/src/reference_tracker.cpp#L288), [scoring](https://github.com/ytang19-glitch/panda_franka_robot/blob/3cb2b9a0aa1170467dc1aa4e0a42d4b3513feaf1/src/panda_moveit/src/reference_tracker.cpp#L346), and [execution-time replanning](https://github.com/ytang19-glitch/panda_franka_robot/blob/3cb2b9a0aa1170467dc1aa4e0a42d4b3513feaf1/src/panda_moveit/src/reference_tracker.cpp#L675).
 - [Movement cost](../../src/cost_functions/joint_cost.cpp), [limit penalty](../../src/cost_functions/joint_limit_cost.cpp), [default threshold](../../config/cost_weights.yaml), and [surfacing weights](../../config/applications/surfacing.yaml).
 - [Earlier scoring-only incident](iSSUE.md).
+- Vector figures: [IK alternatives](figures/fr3_multiple_start_ik.svg), [locked first point](figures/fr3_locked_first_waypoint.svg), and [local search](figures/fr3_local_search_limit.svg). [Reproduce the illustrations](figures/plot_fr3_ik_illustrations.py).
 
 <details>
 <summary>Original user-supplied before/after plots</summary>
