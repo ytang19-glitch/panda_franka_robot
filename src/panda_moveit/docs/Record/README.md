@@ -28,7 +28,8 @@ Start measurement recording **before execution**. Use the same run ID in related
 
 ## Comparison Rules
 
-- Keep the path, starting configuration, target speed, and environment consistent.
+- Keep the Cartesian path, tool orientation, target speed, environment and actual robot state before the approach consistent.
+- When comparing starting IK solutions, vary the first process joint configuration at the same TCP pose and validate each approach from the common actual robot state.
 - Report TCP speed, tracking error, singularity, or clearance metrics relevant to the objective.
 - For constant-speed surfacing, evaluate **working passes separately from approaches and turns**. State the target speed and acceptable tolerance.
 
@@ -39,4 +40,4 @@ Add each report below, including unsuccessful tests.
 | Date | Report | Main change | Key finding |
 | --- | --- | --- | --- |
 | Series | [First comparison of TOTG and TCP speed retiming](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/README.md) | Separate linear, arc and raster records | Trajectory-specific figures and observations; arc/raster retiming image identity pending. |
-
+| Series | [Second comparison: single-start IK vs multi-start IK for joint margin](Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md) | Select among multiple starting IK solutions; same TCP path, orientation and 10 mm/s target | Existing plots retained; paired CSVs and run metadata needed to quantify the margin change. |
