@@ -1,56 +1,56 @@
-# First comparison of TOTG and TCP speed retiming
+# Comparison 1 · TOTG vs. TCP-speed retiming
 
-Compare two timing methods across **three different Cartesian trajectories**. Each case has its own geometry, speed plots and observations.
+[Record index](../README.md)
+
+**Time parameterization** assigns timestamps and joint rates to a geometric path. This comparison asks whether timing for a **10 mm/s TCP process speed** improves working-pass speed relative to Time-Optimal Trajectory Generation (TOTG).
 
 | Linear | Arc | Raster |
 | --- | --- | --- |
-| ![Straight working pass](figures/linear_trajectory.svg) | ![Curved working pass](figures/arc_trajectory.svg) | ![Alternating working rows and connectors](figures/raster_trajectory.svg) |
+| ![Straight working pass](figures/linear_trajectory.svg) | ![Curved working pass](figures/arc_trajectory.svg) | ![Working rows and connectors](figures/raster_trajectory.svg) |
 | [Linear test](Linear_test.md) | [Arc test](Arc_test.md) | [Raster test](raster_test.md) |
-| Speed variation along one straight pass | Speed tracking while the TCP direction changes | Speed tracking within rows and during row changes |
+| Endpoint ramps and straight-pass speed | Changing direction along a curve | Row speed and connector behavior |
 
-*The geometry figures are illustrative. Record the measured TCP path and actual dimensions with each run.*
+*Illustrative geometry with arbitrary dimensions; these SVGs are not measured TCP paths.*
 
-## Comparison setup
+## Method and implementation
 
-| Item | A — TOTG | B — TCP speed retiming |
+![The same geometric samples receive timing from a joint-limited objective or a TCP process-speed objective](figures/retiming_principle.svg)
+
+*Figure 1. AI-authored timing schematic. Equal spacing in time applies only to equal-distance cruise segments; ramps and corners need separate treatment.*
+
+| Setting | A · TOTG | B · TCP-speed retiming |
 | --- | --- | --- |
-| ROS timing parameter | `timing_mode:=totg` | `timing_mode:=tcp_speed` |
-| Timing objective | Fast feasible motion under joint limits | Prescribed TCP process speed |
-| Speed reference | 10 mm/s for evaluation | 10 mm/s timing target |
-| Geometry within each A/B pair | Same reference path | Same reference path |
-| Starting configuration and setup | Match within the pair | Match within the pair |
+| Timing objective | Time-optimal timing under configured joint velocity/acceleration limits | Requested TCP process speed with motion-limit checks |
+| Recorded local mode | `timing_mode:=totg` | `timing_mode:=tcp_speed` |
+| 10 mm/s reference | Evaluation target | Timing and evaluation target |
+| Controlled inputs | Same path, initial state, tool, scene, controller and limits within each pair | Same |
 
-Compare A and B **within the same trajectory case**. Path length, curvature and row changes affect motion time, so report those details when comparing different shapes.
+For Cartesian arc length $s$ (m), joint path $q(s)$ (rad) and TCP positions $p_k$ (m):
 
-## Evidence summary
+$$
+\dot q=\frac{dq}{ds}\dot s,\qquad
+\Delta t_k^{\mathrm{nom}}=\frac{\lVert p_{k+1}-p_k\rVert_2}{v_{\mathrm{ref}}}.
+$$
 
-| Case | TOTG plot | TCP-retiming plot | Current reading |
-| --- | --- | --- | --- |
-| [Linear](Linear_test.md) | Full and zoomed views | Full and zoomed views | Later visible peaks are approximately 120 and 11.7 mm/s. The retimed profile has a broad rise and fall. |
-| [Arc](Arc_test.md) | Two distinct motion events | Later interval near 10 mm/s | The retiming attachment is also used in the raster page. Confirm its run identity with the CSV or log. |
-| [Raster](raster_test.md) | Repeated later peaks near 77 mm/s | Shared attachment pending replacement or identification | The TOTG plot shows repeated speed cycles. A raster-specific retiming comparison is pending. |
+The second expression is a **nominal chord-based interval**, not a complete retimer. A 5 mm cruise segment at 10 mm/s suggests 0.5 s; interpolation, acceleration, curvature and joint limits can change feasible timing. Recheck final TCP geometry because TOTG may refit the path. An exact sharp corner requires zero speed with bounded acceleration; continuous turns require suitable geometry.
 
-Visual readings are approximate. Raw CSV files, verified process windows and execution-log links have yet to be added.
+At the [inspected snapshot](https://github.com/ytang19-glitch/panda_franka_robot/commit/b75b385b029e28523f177500227b7ff98543f872), [time_parameterization.cpp](../../../src/trajectory/time_parameterization.cpp) contains TOTG and a TCP-speed helper, but the [tracker](../../../src/reference_tracker.cpp) calls the TOTG entry point and the [launch file](../../../launch/reference_tracking.launch.py) does not expose `timing_mode`. The recorded mode commands therefore require the matching local integration. Save its revision and verify the selected method in the log.
 
-The arc and raster TCP-retiming attachments have identical downloaded image bytes, although their GitHub attachment URLs differ. Both links are retained in their case pages. The shared image has SHA-256 `668572cb7eb4296a54bcb54a6127fae213493a2746e8c274d4b54841b6602090`.
+## Evidence and evaluation
 
-## Evaluate the three trajectories
-
-| Trajectory | Working region | Additional quantities to record |
+| Case | Observation from archived plots | Evidence still needed |
 | --- | --- | --- |
-| Linear | Predefined straight working segment | Path length, endpoint ramps and position error |
-| Arc | Predefined curved working segment | Radius or geometry definition, arc length, orientation error and curvature-related speed variation |
-| Raster | Each predefined working row | Row count, spacing, row-wise metrics, connector time and corner behavior |
+| [Linear](Linear_test.md) | Later visible peaks near 120 mm/s (A) and 11.7 mm/s (B); B has a broad rise and fall | Paired CSVs and verified process windows |
+| [Arc](Arc_test.md) | B attachment contains a later interval near 10 mm/s | Confirm its run identity; the image is shared with the raster record |
+| [Raster](raster_test.md) | A shows repeated later peaks near 77 mm/s | Identify or replace the shared B attachment with raster-specific evidence |
 
-Use TCP position and execution logs to identify the working regions. Report approach motion, endpoint ramps and raster connectors separately from working-region speed metrics. Include every sample in the selected region, with time weighting when sampling is irregular.
+These are approximate visual readings, not calculated working-pass metrics. Use TCP position and execution logs to identify the process phases. Apply the [common evaluation rules](../README.md#common-speed-metrics) within each trajectory case: report speed statistics, time in band, duration, tracking errors and joint-limit feasibility. Record arc dimensions and raster rows/connectors explicitly.
 
-For each A/B pair, record mean speed, speed RMSE, standard deviation, maximum absolute speed error, time within 9.5–10.5 mm/s, process duration and TCP position/orientation error. The speed band is the comparison tolerance used for these records.
+<details>
+<summary>Shared attachment provenance</summary>
 
-Keep the command, code commit, reference path, controller, scaling factors and simulation settings with the CSV and plots. Verify the selected timing mode in the run log.
+The prior attachment check found identical downloaded bytes for the arc and raster retiming images despite different URLs. Both originals remain in their case pages. Recorded SHA-256: `668572cb7eb4296a54bcb54a6127fae213493a2746e8c274d4b54841b6602090`. Their trajectory identity remains unresolved until matched to a CSV or execution log.
 
-## Related documentation
+</details>
 
-- [Experiment record index](../README.md)
-- [TOTG and TCP speed timing protocol](../../Experiment/Trajectory%20Time%20Parameterization_two%20method.md)
-- [FR3 experiment terminal guide](../../Terminal_guide/FR3_EXPERIMENT_TERMINAL_GUIDE.md)
-
+**References:** [MoveIt 2 time parameterization](https://moveit.picknik.ai/main/doc/examples/time_parameterization/time_parameterization_tutorial.html) · [Project comparison protocol](../../Experiment/Trajectory%20Time%20Parameterization_two%20method.md) · [Terminal guide](../../Terminal_guide/Tcp%20speed/README.md).

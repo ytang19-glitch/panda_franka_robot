@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 550" role="img" aria-labelledby="title desc">
+<title id="title">Geometry does not determine time</title>
+<desc id="desc">Five equally spaced illustrative cruise poses are the common geometric input. TOTG assigns timing under joint limits; nominal TCP cruise timing spaces these poses by 0.5 seconds for a 5 millimeter step at 10 millimeters per second. Ramps and corners require additional checks.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="#526776"/></marker></defs>
+<rect width="1200" height="550" fill="white"/>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<text x="30" y="42" font-size="28" fill="#142d40" font-weight="bold" text-anchor="start">Same geometry, different timing objectives</text>
+<text x="30" y="73" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Illustrative cruise samples; no measured speed trace is drawn.</text>
+<rect x="30" y="105" width="1140" height="105" rx="14" fill="#f5f8fb" stroke="#cbd7df" stroke-width="1.5"/>
+<text x="50" y="140" font-size="21" fill="#2364a0" font-weight="bold" text-anchor="start">Geometric reference</text>
+<text x="50" y="172" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">5 mm between samples</text>
+<path d="M430,151 H1080" fill="none" stroke="#2364a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<circle cx="430" cy="151" r="6" fill="#2364a0"/>
+<text x="430" y="190" font-size="18" fill="#142d40" font-weight="normal" text-anchor="middle">p0</text>
+<circle cx="590" cy="151" r="6" fill="#2364a0"/>
+<text x="590" y="190" font-size="18" fill="#142d40" font-weight="normal" text-anchor="middle">p1</text>
+<circle cx="750" cy="151" r="6" fill="#2364a0"/>
+<text x="750" y="190" font-size="18" fill="#142d40" font-weight="normal" text-anchor="middle">p2</text>
+<circle cx="910" cy="151" r="6" fill="#2364a0"/>
+<text x="910" y="190" font-size="18" fill="#142d40" font-weight="normal" text-anchor="middle">p3</text>
+<circle cx="1070" cy="151" r="6" fill="#2364a0"/>
+<text x="1070" y="190" font-size="18" fill="#142d40" font-weight="normal" text-anchor="middle">p4</text>
+<text x="50" y="269" font-size="22" fill="#2364a0" font-weight="bold" text-anchor="start">A · TOTG</text>
+<text x="50" y="301" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Joint velocity / acceleration limits</text>
+<text x="50" y="329" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Schematic timing; no time values</text>
+<path d="M410,297 H1110" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M430,283 V311" fill="none" stroke="#2364a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="430" y="270" font-size="17" fill="#2364a0" font-weight="normal" text-anchor="middle">p0</text>
+<path d="M535,283 V311" fill="none" stroke="#2364a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="535" y="270" font-size="17" fill="#2364a0" font-weight="normal" text-anchor="middle">p1</text>
+<path d="M735,283 V311" fill="none" stroke="#2364a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="735" y="270" font-size="17" fill="#2364a0" font-weight="normal" text-anchor="middle">p2</text>
+<path d="M960,283 V311" fill="none" stroke="#2364a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="960" y="270" font-size="17" fill="#2364a0" font-weight="normal" text-anchor="middle">p3</text>
+<path d="M1070,283 V311" fill="none" stroke="#2364a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1070" y="270" font-size="17" fill="#2364a0" font-weight="normal" text-anchor="middle">p4</text>
+<text x="1117" y="322" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">t</text>
+<text x="50" y="396" font-size="22" fill="#087f8c" font-weight="bold" text-anchor="start">B · TCP-speed target</text>
+<text x="50" y="428" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Nominal equal-distance cruise</text>
+<text x="50" y="456" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Entry / exit ramps are separate</text>
+<path d="M410,423 H1110" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M430,409 V437" fill="none" stroke="#087f8c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="430" y="396" font-size="17" fill="#087f8c" font-weight="normal" text-anchor="middle">p0</text>
+<text x="430" y="466" font-size="17" fill="#526776" font-weight="normal" text-anchor="middle">0 s</text>
+<path d="M590,409 V437" fill="none" stroke="#087f8c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="590" y="396" font-size="17" fill="#087f8c" font-weight="normal" text-anchor="middle">p1</text>
+<text x="590" y="466" font-size="17" fill="#526776" font-weight="normal" text-anchor="middle">0.5 s</text>
+<path d="M750,409 V437" fill="none" stroke="#087f8c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="750" y="396" font-size="17" fill="#087f8c" font-weight="normal" text-anchor="middle">p2</text>
+<text x="750" y="466" font-size="17" fill="#526776" font-weight="normal" text-anchor="middle">1 s</text>
+<path d="M910,409 V437" fill="none" stroke="#087f8c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="910" y="396" font-size="17" fill="#087f8c" font-weight="normal" text-anchor="middle">p3</text>
+<text x="910" y="466" font-size="17" fill="#526776" font-weight="normal" text-anchor="middle">1.5 s</text>
+<path d="M1070,409 V437" fill="none" stroke="#087f8c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1070" y="396" font-size="17" fill="#087f8c" font-weight="normal" text-anchor="middle">p4</text>
+<text x="1070" y="466" font-size="17" fill="#526776" font-weight="normal" text-anchor="middle">2 s</text>
+<text x="1117" y="448" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">t</text>
+<rect x="30" y="493" width="1140" height="38" rx="8" fill="#edf7f6" stroke="#bddbd8" stroke-width="1.5"/>
+<text x="600" y="518" font-size="17" fill="#087f8c" font-weight="normal" text-anchor="middle">Nominal Δt = 5 mm / (10 mm/s) = 0.5 s · validate geometry, interpolation, ramps and joint limits</text>
+</g>
+</svg>

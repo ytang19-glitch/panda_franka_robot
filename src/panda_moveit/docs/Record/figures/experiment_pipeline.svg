@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 500" role="img" aria-labelledby="title desc">
+<title id="title">Reference, planned diagnostics and measured evidence</title>
+<desc id="desc">Cartesian poses feed planning and retiming. The final process path is scored into a planned summary. Separate execution feedback and logging provide measured time series. The two evidence streams must be identified separately.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="#526776"/></marker></defs>
+<rect width="1240" height="500" fill="white"/>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<text x="30" y="42" font-size="28" fill="#142d40" font-weight="bold" text-anchor="start">One reference, two evidence streams</text>
+<text x="30" y="72" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Planned summary metrics and execution feedback answer different questions.</text>
+<rect x="30" y="110" width="250" height="120" rx="14" fill="#f5f8fb" stroke="#cbd7df" stroke-width="1.5"/>
+<rect x="355" y="110" width="340" height="120" rx="14" fill="#f5f8fb" stroke="#cbd7df" stroke-width="1.5"/>
+<rect x="845" y="110" width="365" height="120" rx="14" fill="#f5f8fb" stroke="#cbd7df" stroke-width="1.5"/>
+<rect x="355" y="290" width="340" height="110" rx="14" fill="#f5f8fb" stroke="#cbd7df" stroke-width="1.5"/>
+<rect x="845" y="290" width="365" height="110" rx="14" fill="#f5f8fb" stroke="#cbd7df" stroke-width="1.5"/>
+<text x="50" y="146" font-size="21" fill="#2364a0" font-weight="bold" text-anchor="start">Cartesian reference</text>
+<text x="50" y="177" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Position + orientation</text>
+<text x="50" y="205" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Frame + TCP definition</text>
+<text x="375" y="146" font-size="21" fill="#2364a0" font-weight="bold" text-anchor="start">Plan + retime</text>
+<text x="375" y="177" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Model, scene, joint limits</text>
+<text x="375" y="205" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Final timed process path</text>
+<text x="865" y="146" font-size="21" fill="#087f8c" font-weight="bold" text-anchor="start">Planned diagnostics</text>
+<text x="865" y="177" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">scoreProcess() → cost CSV</text>
+<text x="865" y="205" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Summary row; planned states</text>
+<text x="375" y="326" font-size="21" fill="#2364a0" font-weight="bold" text-anchor="start">Simulation execution</text>
+<text x="375" y="358" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Controller follows trajectory</text>
+<text x="375" y="386" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Actual feedback can differ</text>
+<text x="865" y="326" font-size="21" fill="#087f8c" font-weight="bold" text-anchor="start">Measured evidence</text>
+<text x="865" y="358" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Joint / TCP feedback + logger</text>
+<text x="865" y="386" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">Time series + execution log</text>
+<path d="M280,170 H355" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M695,170 H845" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M525,230 V290" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M695,345 H845" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="770" y="152" font-size="16" fill="#526776" font-weight="normal" text-anchor="middle">score</text>
+<text x="770" y="327" font-size="16" fill="#526776" font-weight="normal" text-anchor="middle">record</text>
+<rect x="30" y="430" width="1180" height="46" rx="8" fill="#edf7f6" stroke="#bddbd8" stroke-width="1.5"/>
+<text x="620" y="459" font-size="18" fill="#087f8c" font-weight="normal" text-anchor="middle">Compare the same working region · save run IDs, code revision, parameters and failed trials</text>
+</g>
+</svg>

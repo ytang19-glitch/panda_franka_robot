@@ -26,19 +26,19 @@ Keep the Cartesian reference, tool orientation, robot model, scene, timing targe
 
 ### Joint-margin trace: joint_margin(6).png
 
-![User-supplied joint-margin trace from joint_margin(6).png; treatment assignment not confirmed](figures/cost_fixed_start_joint_margin_6.png)
+![User-supplied joint-margin trace from joint_margin(6).png; treatment assignment not confirmed](../figures/cost_fixed_start_joint_margin_6.png)
 
 *Figure 1. Minimum-joint-margin time history. The visible minimum is approximately 0.23 rad. Treatment assignment is not confirmed.*
 
 ### Joint-margin trace: joint_margin(7).png
 
-![User-supplied joint-margin trace from joint_margin(7).png; treatment assignment not confirmed](figures/cost_fixed_start_joint_margin_7.png)
+![User-supplied joint-margin trace from joint_margin(7).png; treatment assignment not confirmed](../figures/cost_fixed_start_joint_margin_7.png)
 
 *Figure 2. A second joint-margin trace reaches a visually similar minimum, with some timing differences. The images are not sufficient for a sample-aligned numerical comparison.*
 
 ### Condition-number trace: condition_number(3).png
 
-![User-supplied condition-number trace from condition_number(3).png; treatment assignment not confirmed](figures/cost_fixed_start_condition_number_3.png)
+![User-supplied condition-number trace from condition_number(3).png; treatment assignment not confirmed](../figures/cost_fixed_start_condition_number_3.png)
 
 *Figure 3. One condition-number trace is available. A paired cost-off/cost-on singularity comparison cannot be calculated from it.*
 
@@ -90,7 +90,7 @@ $$
 
 If the baseline already satisfies `M = m(q_0)`, improving later samples cannot increase `M`. If a later sample is worse, improvement is still possible up to the fixed-start bound.
 
-The earlier [joint-margin incident](../Incidents/FR3_JOINT_MARGIN_COST_NO_IMPROVEMENT_2026-12-07.md) reports a locked first-point margin of **0.23125247 rad** in a local patch. That is earlier reported evidence, not a newly measured exact value extracted from these screenshots.
+The earlier [joint-margin incident](../../Incidents/FR3_JOINT_MARGIN_COST_NO_IMPROVEMENT_2026-12-07.md) reports a locked first-point margin of **0.23125247 rad** in a local patch. That is earlier reported evidence, not a newly measured exact value extracted from these screenshots.
 
 **Distinguish three starts:** the actual robot state before the approach, the first process joint configuration, and the first displayed sample need not be the same. The plotted initial margin of about 0.72 rad must not be substituted for the reported first-process margin without segment labels.
 
@@ -136,7 +136,7 @@ C_{\mathrm{limit}}
 =\sum_j\left[\max\left(0,\;1-\frac{d_j}{m_{\mathrm{desired}}}\right)\right]^2.
 $$
 
-Its default threshold comes from [cost_weights.yaml](../../config/cost_weights.yaml); the [surfacing preset](../../config/applications/surfacing.yaml) supplies weight overrides. These checked-in values are not confirmation of the effective settings in the uploaded runs.
+Its default threshold comes from [cost_weights.yaml](../../../config/cost_weights.yaml); the [surfacing preset](../../../config/applications/surfacing.yaml) supplies weight overrides. These checked-in values are not confirmation of the effective settings in the uploaded runs.
 
 A cost must participate in candidate selection or configuration updates to change the trajectory. A lower reported cost alone does not establish an improvement in the sampled worst metric.
 
@@ -152,8 +152,8 @@ A cost must participate in candidate selection or configuration updates to chang
 
 ## Related records
 
-- [Fixed-first-point and scoring-only diagnosis](../Incidents/FR3_JOINT_MARGIN_COST_NO_IMPROVEMENT_2026-12-07.md)
-- [Single-start versus multi-start joint-margin comparison](Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md)
-- [Multi-start IK and singularity-aware selection](Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md)
-- [ROS 2 C++ application architecture](../Architecture/README.md)
+- [Fixed-first-point and scoring-only diagnosis](../../Incidents/FR3_JOINT_MARGIN_COST_NO_IMPROVEMENT_2026-12-07.md)
+- [Single-start versus multi-start joint-margin comparison](../Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md)
+- [Multi-start IK and singularity-aware selection](../Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md)
+- [ROS 2 C++ application architecture](../../Architecture/README.md)
 

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 590" role="img" aria-labelledby="title desc">
+<title id="title">Multi-start search and whole-path minimum margin</title>
+<desc id="desc">Different first-pose IK solutions generate alternative joint paths. Synthetic margin profiles show that the best initial margin need not give the best minimum over the whole path. Candidate P2 wins the illustrated margin ranking only if approach, path and retiming are feasible.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="#526776"/></marker></defs>
+<rect width="1200" height="590" fill="white"/>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<text x="30" y="42" font-size="27" fill="#142d40" font-weight="bold" text-anchor="start">Search starting postures; select the full feasible path</text>
+<text x="30" y="72" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">All candidates target the same Cartesian task. The drawings are illustrative.</text>
+<rect x="30" y="100" width="525" height="330" rx="14" fill="#f5f8fb" stroke="#cbd7df" stroke-width="1.5"/>
+<rect x="585" y="100" width="585" height="330" rx="14" fill="#f5f8fb" stroke="#cbd7df" stroke-width="1.5"/>
+<text x="50" y="136" font-size="22" fill="#2364a0" font-weight="bold" text-anchor="start">Alternate joint paths</text>
+<text x="605" y="136" font-size="22" fill="#2364a0" font-weight="bold" text-anchor="start">Minimum margin can occur anywhere</text>
+<path d="M95,363 H510" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M95,363 V170" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="500" y="390" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">qₐ</text>
+<text x="73" y="179" font-size="18" fill="#526776" font-weight="normal" text-anchor="start">qᵦ</text>
+<path d="M135,324 C240,330 225,191 470,205" fill="none" stroke="#2364a0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="135" cy="324" r="6" fill="#2364a0"/>
+<text x="123" y="308" font-size="18" fill="#2364a0" font-weight="normal" text-anchor="start">P1</text>
+<path d="M175,267 C290,300 315,175 470,170" fill="none" stroke="#087f8c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="175" cy="267" r="6" fill="#087f8c"/>
+<text x="163" y="251" font-size="18" fill="#087f8c" font-weight="normal" text-anchor="start">P2</text>
+<path d="M215,205 C330,190 370,332 470,304" fill="none" stroke="#c56a19" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="215" cy="205" r="6" fill="#c56a19"/>
+<text x="203" y="189" font-size="18" fill="#c56a19" font-weight="normal" text-anchor="start">P3</text>
+<text x="50" y="411" font-size="16" fill="#526776" font-weight="normal" text-anchor="start">Projection only; FK and transitions need validation.</text>
+<path d="M660,362 H1130" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M660,362 V158" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="676" y="176" font-size="16" fill="#526776" font-weight="normal" text-anchor="start">Margin (arbitrary scale)</text>
+<text x="965" y="393" font-size="17" fill="#526776" font-weight="normal" text-anchor="start">Process progress</text>
+<path d="M690,325 L790,235 L900,265 L1000,210 L1105,240" fill="none" stroke="#2364a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="690" cy="325" r="5" fill="#2364a0"/>
+<path d="M690,208 L790,218 L900,230 L1000,201 L1105,216" fill="none" stroke="#087f8c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="900" cy="230" r="5" fill="#087f8c"/>
+<path d="M690,184 L790,202 L900,300 L1000,265 L1105,190" fill="none" stroke="#c56a19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="900" cy="300" r="5" fill="#c56a19"/>
+<path d="M690,230 H1110" fill="none" stroke="#087f8c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<text x="975" y="342" font-size="17" fill="#087f8c" font-weight="normal" text-anchor="middle">P2: largest minimum</text>
+<path d="M680,411 h25" fill="none" stroke="#2364a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="714" y="417" font-size="17" fill="#2364a0" font-weight="normal" text-anchor="start">P1</text>
+<path d="M795,411 h25" fill="none" stroke="#087f8c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="829" y="417" font-size="17" fill="#087f8c" font-weight="normal" text-anchor="start">P2</text>
+<path d="M910,411 h25" fill="none" stroke="#c56a19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="944" y="417" font-size="17" fill="#c56a19" font-weight="normal" text-anchor="start">P3</text>
+<rect x="30" y="465" width="235" height="59" rx="10" fill="#edf7f6" stroke="#bddbd8" stroke-width="1.5"/>
+<text x="147.5" y="501" font-size="18" fill="#087f8c" font-weight="bold" text-anchor="middle">Distinct IK starts</text>
+<rect x="300" y="465" width="270" height="59" rx="10" fill="#edf7f6" stroke="#bddbd8" stroke-width="1.5"/>
+<text x="435.0" y="501" font-size="18" fill="#087f8c" font-weight="bold" text-anchor="middle">Full path + approach</text>
+<rect x="605" y="465" width="275" height="59" rx="10" fill="#edf7f6" stroke="#bddbd8" stroke-width="1.5"/>
+<text x="742.5" y="501" font-size="18" fill="#087f8c" font-weight="bold" text-anchor="middle">Validate + retime</text>
+<rect x="915" y="465" width="255" height="59" rx="10" fill="#edf7f6" stroke="#bddbd8" stroke-width="1.5"/>
+<text x="1042.5" y="501" font-size="18" fill="#087f8c" font-weight="bold" text-anchor="middle">Rank whole-path M</text>
+<path d="M265,494 H300" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M570,494 H605" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M880,494 H915" fill="none" stroke="#526776" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="600" y="563" font-size="16" fill="#526776" font-weight="normal" text-anchor="middle">AI-AUTHORED SCHEMATIC · synthetic paths and profiles · include the first process point</text>
+</g>
+</svg>

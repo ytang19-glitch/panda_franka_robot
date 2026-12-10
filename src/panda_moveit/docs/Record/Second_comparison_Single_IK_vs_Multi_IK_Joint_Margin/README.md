@@ -1,43 +1,69 @@
-# Second Comparison: Single-Start IK vs Multi-Start IK for Joint Margin
+# Comparison 2 · Single-start vs. multi-start IK for joint margin
 
-**Platform:** Franka FR3, ROS 2 / MoveIt 2, Gazebo.  
-**Objective:** use multiple starting inverse-kinematics (IK) solutions to increase the minimum joint-limit margin along the process path, while preserving the TCP path, tool orientation and nominal **10 mm/s** working-pass speed.
+[Record index](../README.md) · [Singularity comparison](../Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md)
 
-The comparison now focuses on **joint-configuration selection**. Surfacing remains the application and scoring context; both runs use TCP-speed retiming. Changing a surfacing cost weight alone does not demonstrate that the joint path was optimized.
+**Multi-start inverse kinematics (IK)** solves the same first process pose from different joint seeds, then compares the complete paths they generate. The aim is a larger minimum joint-limit margin for the same TCP path, orientation and nominal **10 mm/s** working-pass speed on FR3 in Gazebo.
 
-## 1. A/B comparison
+![Multiple first-pose IK solutions generate full paths; each is validated before whole-path margin selection](figures/candidate_selection.svg)
 
-| Setting | A — single-start IK | B — multi-start IK |
+*Figure 1. AI-authored method schematic. The joint-space projection and margin profiles are illustrative, not measured FR3 trajectories. The local selector still needs its implementation revision recorded.*
+
+## Controlled A/B setup
+
+| Setting | A · Single-start | B · Multi-start |
 | --- | --- | --- |
-| First process pose | Same Cartesian position and orientation | Same Cartesian position and orientation |
-| Initial IK search | One starting IK configuration | Several distinct feasible starting IK configurations |
-| Process-path generation | Generate one joint path | Generate a complete joint path from each candidate start |
-| Selection | Use the feasible baseline path | Choose the feasible candidate with the largest whole-path minimum joint margin |
-| Timing | TCP-speed retiming; target 10 mm/s | Same timing method and target |
-| Application / scoring | Same surfacing preset | Same surfacing preset |
+| First process TCP pose | Same position and orientation | Same |
+| First process joint configuration | One IK solution | Distinct feasible alternatives |
+| Process path | One complete path | One complete path per candidate start |
+| Selection | Feasible baseline | Largest whole-path minimum joint margin |
+| Timing / application | TCP-speed retiming / surfacing | Same local timing and scoring configuration |
 
-Keep the actual robot state before the approach, robot model, tool transform, scene, Cartesian samples, validation tolerances and scoring weights consistent. The **first process joint configuration is allowed to change**: exploring alternative configurations at the same TCP pose is the purpose of multi-IK. Plan and validate a separate approach from the common actual robot state to each candidate start.
+Keep the model, TCP, scene, Cartesian samples, validation tolerances, controller, limits and scoring weights fixed. Validate each candidate's approach from a common actual robot state. If an archived pair used different application presets or weights, disclose that difference before attributing the result to IK selection.
 
-If an archived baseline used a different application preset or weights, record that difference before treating it as an isolated IK comparison.
-
-## 2. Shared reference trajectory
-
-These settings are carried over from the original experiment record.
-
-| Parameter | Value |
+| Reference parameter | Recorded value |
 | --- | --- |
-| Reference frame / topic | `fr3_link0` / `/fr3_reference/cartesian_path` |
-| Path | Raster |
-| Start position, XYZ | (0.307, 0.025, 0.487) m |
-| Fixed orientation, XYZW quaternion | (1.0, 0.0, 0.0, 0.0) |
+| Frame / topic | `fr3_link0` / `/fr3_reference/cartesian_path` |
+| Shape / start XYZ | Raster / (0.307, 0.025, 0.487) m |
+| Fixed orientation, XYZW | (1.0, 0.0, 0.0, 0.0) |
 | Width / height | 0.100 / 0.020 m |
 | Line spacing / sampling step | 0.005 / 0.005 m |
-| Target working-pass TCP speed | 10 mm/s |
-| Recorded process fractions | Start 0.1; end 0.9 |
+| Working speed / recorded fractions | 10 mm/s / start 0.1, end 0.9 |
 
-Recorded T3 reference command for the local raster-enabled build:
+## Whole-path objective and selection
 
-~~~bash
+For bounded joint $j$ at sample $k$, let $q_{k,j}$ and $q_j^{\min},q_j^{\max}$ be its angle and model limits in radians. For candidate path $Q_i=(q_0,\ldots,q_{N-1})$:
+
+$$
+d_{k,j}=\min(q_{k,j}-q_j^{\min},q_j^{\max}-q_{k,j}),\qquad
+M(Q_i)=\min_{k,j}d_{k,j},
+$$
+
+$$
+Q^*=\operatorname*{arg\,max}_{Q_i\in\mathcal F}M(Q_i).
+$$
+
+$N$ is the sample count and $\mathcal F$ is the finite set of candidates passing approach, pose, bounds, collision, continuity and retiming checks. $M$ is the **whole-path minimum** in radians, including the first process point; the optimum is only over the searched feasible candidates.
+
+1. Solve the same first process pose from multiple seeds; reject invalid and duplicate configurations.
+2. Generate each full process path using the previous solution to seed the next waypoint.
+3. Validate its approach, path completeness, pose error, collisions and joint continuity.
+4. Retime and check joint rates, acceleration and working-pass speed; reject timing failures.
+5. Select the largest $M$; retain a feasible baseline when no candidate improves it. Validate interpolation as well as stored samples.
+
+### Why a cost weight alone may not help
+
+With fixed $q_0$, $M(Q)\leq\min_j d_{0,j}$. The earlier diagnosis reported a fixed first-point bottleneck of **0.23125247 rad**; improving only later points cannot lift that minimum. Multi-start allows a different $q_0$ at the same TCP pose.
+
+The checked-in [joint-limit penalty](../../../src/cost_functions/joint_limit_cost.cpp) averages squared terms $[\max(0,1-d_{k,j}/m_{\mathrm{des}})]^2$, with default $m_{\mathrm{des}}=0.20$ rad. It is zero beyond that threshold, so reducing its average is different from maximizing $M$. See the [incident record](../../Incidents/FR3_JOINT_MARGIN_COST_NO_IMPROVEMENT_2026-12-07.md).
+
+## Implementation and recorded configuration
+
+The [tracker](../../../src/reference_tracker.cpp) at the [inspected snapshot](https://github.com/ytang19-glitch/panda_franka_robot/commit/b75b385b029e28523f177500227b7ff98543f872) logs `SCORING ONLY` and contains no multi-start selector. This report describes the local workflow; save its code revision, exact command, seed, attempt count, distinct IK count and feasible-path count with each run. A lower post-planning score does not establish active optimization.
+
+<details>
+<summary>Recorded raster command and shared surfacing weights</summary>
+
+```bash
 ros2 run panda_reference_trajectories reference_generator --ros-args \
   -p frame_id:=fr3_link0 \
   -p path_topic:=/fr3_reference/cartesian_path \
@@ -53,13 +79,11 @@ ros2 run panda_reference_trajectories reference_generator --ros-args \
   -p height:=0.020 \
   -p line_spacing:=0.005 \
   -p step_size:=0.005
-~~~
+```
 
-The checked-in [generator](../../../../panda_reference_trajectories/src/reference_generator_node.cpp) at [8531e8276ffa](https://github.com/ytang19-glitch/panda_franka_robot/commit/8531e8276ffa4525d824d6866187746ac5108cbe) dispatches only linear and arc paths. This recorded raster command requires the user's local raster-enabled revision; record that revision with the results.
+The checked-in [generator](../../../../panda_reference_trajectories/src/reference_generator_node.cpp) dispatches only linear and arc paths. This historical command requires the local raster-enabled revision; the original [8531e8276ffa snapshot](https://github.com/ytang19-glitch/panda_franka_robot/commit/8531e8276ffa4525d824d6866187746ac5108cbe) had the same restriction.
 
-The original surfacing scoring weights are retained below. Apply the same values to A and B to isolate the effect of IK selection.
-
-~~~yaml
+```yaml
 reference_tracker:
   ros__parameters:
     application_name: surfacing
@@ -71,89 +95,37 @@ reference_tracker:
     orientation_cost_weight: 10.0
     wrist_cost_weight: 0.0
     singularity_margin_mode: true
-~~~
+```
 
-The earlier record also specified `tcp_speed_cost_weight: 1.0`, `tcp_acceleration_cost_weight: 0.01` and `tcp_minimum_joint_margin_rad: 0.01`. Save the effective local timing configuration for both runs; these entries are not part of the checked-in [surfacing preset](../../../config/applications/surfacing.yaml). A minimum-margin threshold is a feasibility setting, not evidence that the margin was maximized.
+Use the same effective weights for A and B. The prior local record also listed `tcp_speed_cost_weight: 1.0`, `tcp_acceleration_cost_weight: 0.01` and `tcp_minimum_joint_margin_rad: 0.01`; these are not in the checked-in [surfacing preset](../../../config/applications/surfacing.yaml). Save the local timing configuration rather than assuming those parameters are active. A margin threshold is a feasibility condition, not proof of maximization.
 
-## 3. How multi-IK can improve the margin
+</details>
 
-For joint $j$ at process sample $k$, define the distance to its nearer position limit:
+## Archived plots and results
 
-$$
-d_{k,j}=\min\left(q_{k,j}-q_j^{\min},\ q_j^{\max}-q_{k,j}\right).
-$$
+The original attachment labels below are retained. Their paired run IDs and CSVs are missing; confirm the planning mode before assigning them to A or B.
 
-Here $q_{k,j}$ is the joint angle and $q_j^{\min},q_j^{\max}$ are its model limits; all are in radians. For candidate joint path $Q_i$, its sampled minimum margin is
+![First archived joint-margin plot, originally labeled Surfacing f](https://github.com/user-attachments/assets/b17451c4-76d2-4b38-86db-197c6237b4b6)
 
-$$
-M(Q_i)=\min_{k,j}d_{k,j},
-\qquad
-Q^*=\operatorname*{arg\,max}_{Q_i\in\mathcal F}M(Q_i),
-$$
+*Figure 2. Original label: “Surfacing f”. Run identity and planned/measured provenance are pending.*
 
-where $\mathcal F$ contains candidates that pass pose, bounds, collision, continuity and timing checks.
+![Second archived joint-margin plot, originally labeled Surfacing — Multi-Start IK F](https://github.com/user-attachments/assets/3cac2117-2106-44e4-9dd7-a7b5de4f170a)
 
-1. Solve the **same first process TCP pose** from multiple seeds. Keep distinct feasible configurations.
-2. Generate the full process path from each start, using the preceding joint solution to seed the next waypoint.
-3. Validate each approach and process path. Reject incomplete paths, pose errors, collisions and joint discontinuities.
-4. Retime each candidate and check joint velocity, acceleration and working-pass TCP speed.
-5. Compare the **whole-path** minimum, including the first process point. Retain the feasible baseline if no candidate improves it.
+*Figure 3. Original label: “Surfacing — Multi-Start IK F”. Match to its CSV and local selection settings.*
 
-![Illustrative comparison of initial margin, whole-path margin and speed feasibility across IK candidates](../../Relevant%20theory/multi_ik_joint_margin/figures/04_candidate_selection.svg)
-
-*Method schematic from the theory guide; the candidate values are synthetic, not results of this experiment.*
-
-A larger starting margin does not guarantee a larger path minimum: a later waypoint may become the bottleneck. Multi-start searches a finite set of candidates and may find no improvement.
-
-In the earlier local test, the reported first-point margin was **0.23125247 rad** and that point was fixed. Then $M(Q)\leq m(q_0)$, so improving later points could not lift the minimum. Multi-IK explores a different $q_0$ for the same TCP pose. This value belongs to the earlier diagnosis, not a new A/B result; see the [joint-margin incident](../../Incidents/FR3_JOINT_MARGIN_COST_NO_IMPROVEMENT_2026-12-07.md).
-
-**Implementation provenance:** this record describes the user's local multi-IK workflow. At the linked main-branch snapshot, [reference_tracker.cpp](../../../src/reference_tracker.cpp) still reports `SCORING ONLY` and does not contain the multi-start selector. Record the local code revision, exact command, seed, attempts, distinct IK count and feasible path count with each run.
-
-## 4. Evaluation and result record
-
-Compute planned metrics from the final retimed trajectories and measured metrics from Gazebo feedback. Use identical process sampling and the same declared working-pass window for A and B; report approach, acceleration, turns and deceleration separately. A 0.1–0.9 window alone does not exclude internal raster turns.
-
-| Metric | Unit / interpretation |
-| --- | --- |
-| Minimum joint margin $M(Q)$ | rad; primary metric, larger is better |
-| First-point margin and bottleneck sample / joint / bound | Identifies whether the limiting point moved |
-| Mean and 5th-percentile minimum-joint margin | rad; describes the rest of the path |
-| TCP speed RMSE and time within the declared speed band | mm/s and %; target 10 mm/s on working passes |
-| TCP position and orientation error | mm and degrees; check the same reference |
-| Maximum Jacobian condition number | Same Jacobian convention for both runs |
-| Minimum clearance and joint-rate peaks | m, rad/s and rad/s²; feasibility checks |
-| Planning time and candidate counts | s and count; search cost and coverage |
-
-| Result | A — single-start | B — multi-start |
+| Result to record | A | B |
 | --- | --- | --- |
-| Run ID / local code revision | N/A | N/A |
-| Seed / attempts / distinct IK starts / feasible paths | N/A | N/A |
-| Planned CSV / measured CSV | N/A | N/A |
-| Planned / measured minimum joint margin (rad) | N/A | N/A |
+| Run ID / local revision / seed and candidate counts | N/A | N/A |
+| Planned trajectory / measured CSV / log | N/A | N/A |
+| Planned and measured $M$; first-point margin (rad) | N/A | N/A |
 | Bottleneck sample / joint / bound | N/A | N/A |
-| Working-pass speed RMSE / time in speed band | N/A | N/A |
+| Mean and 5th-percentile minimum-joint margin (rad) | N/A | N/A |
+| Working-pass speed RMSE (mm/s) / time in band (%) | N/A | N/A |
+| Pose error (mm/deg), clearance (m), rate peaks (rad/s, rad/s²), planning time (s) | N/A | N/A |
+| Minimum singular value / maximum condition number | N/A | N/A |
 
-Paired CSVs and run metadata are not attached to this record, so no numerical improvement is asserted here. Report $\Delta M=M_B-M_A$ for planned and measured data separately. Accept the comparison only when the path, pose and timing requirements are also met.
+Report $\Delta M=M_B-M_A$ separately for planned and measured data. Use the [common evaluation rules](../README.md#controlled-comparisons); the 0.1–0.9 fractions do not exclude internal raster turns.
 
-## 5. Existing experiment plots
+No numerical improvement is asserted without the paired data. A larger first-point margin, a lower average cost or a slower trajectory alone is insufficient. Applications include surfacing, deburring and clamp avoidance, but joint margin does not establish singularity avoidance or clearance, and finite multi-start search can find no better path.
 
-The original **Baseline** and **Surfacing** labels are retained because the embedded images have no paired run IDs in this record. Associate each plot with its source CSV and planning mode before using it as A/B evidence for multi-IK.
-
-###  Single-Start IK vs Multi-Start IK for Joint Margin
-
-**Surfacing f**
-<img width="1440" height="720" alt="joint_margin" src="https://github.com/user-attachments/assets/b17451c4-76d2-4b38-86db-197c6237b4b6" />
-
-
-**Surfacing — Multi-Start IK F**
-
-<img width="1440" height="720" alt="joint_margin" src="https://github.com/user-attachments/assets/3cac2117-2106-44e4-9dd7-a7b5de4f170a" />
-
-
-
-
-## 6. Interpretation
-
-The method being tested is **multi-start IK with whole-path minimum-margin selection**, followed by TCP-speed retiming. The evidence needed is a larger minimum joint margin for the same TCP task, with acceptable orientation, clearance, continuity and working-pass speed. A lower weighted cost, a better first pose alone, or a slower trajectory does not establish that result.
-
-For the derivation and integration design, see [Multi-IK and joint-margin optimization](../../Relevant%20theory/multi_ik_joint_margin/README.md).
+**References:** [Multi-IK derivation and integration design](../../Relevant%20theory/multi_ik_joint_margin/README.md) · [Singularity metrics](../../Relevant%20theory/Singularity/README.md) · [Project scoring source](../../../src/reference_tracker.cpp).
