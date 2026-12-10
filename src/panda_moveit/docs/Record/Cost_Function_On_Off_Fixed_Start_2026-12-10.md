@@ -1,6 +1,6 @@
 # Cost Function On/Off: Fixed-Start Limitations
 
-**Record created:** 2026-12-10  
+**Record created:** 2026-12-07  
 **Context:** Franka FR3 / ROS 2 / MoveIt 2; supplied plots use elapsed simulation time.  
 **Evidence:** user-provided plots and a user-reported fixed first process configuration. No new experiment was executed for this record.
 
