@@ -1,0 +1,159 @@
+# Cost Function On/Off: Fixed-Start Limitations
+
+**Record created:** 2026-12-10  
+**Context:** Franka FR3 / ROS 2 / MoveIt 2; supplied plots use elapsed simulation time.  
+**Evidence:** user-provided plots and a user-reported fixed first process configuration. No new experiment was executed for this record.
+
+**Finding:** the supplied joint-margin traces show no clear visible increase in the minimum margin. Adding a cost term does not guarantee better minimum joint margin or singularity metrics. A fixed first process **joint configuration** can prevent the whole-path worst metric from improving **when that configuration is the bottleneck**.
+
+The screenshots alone do not prove that the fixed start caused both outcomes. In particular, the available condition-number trace reaches its worst values later in the displayed motion.
+
+## 1. Comparison being recorded
+
+| Item | Cost off | Cost on |
+| --- | --- | --- |
+| Intended treatment | Additional cost term(s) under test disabled | Additional cost term(s) enabled |
+| Exact term(s), weights, and thresholds | N/A | N/A |
+| Run ID, command, and local code revision | N/A | N/A |
+| Source CSV and planned/measured provenance | N/A | N/A |
+| Plot-to-run assignment | Not confirmed | Not confirmed |
+
+The user reports a comparison with and without cost. The exact plot assignment and whether the added term is joint-limit cost, singularity cost, or both were not supplied. Original filenames are retained below rather than assigning unverified treatment labels. “Cost off” does not imply that collision checks, joint limits, or the planner's own objectives were disabled.
+
+Keep the Cartesian reference, tool orientation, robot model, scene, timing target, and actual robot state before the approach consistent in a controlled comparison. Their equality is not established by these screenshots.
+
+## 2. Supplied evidence
+
+### Joint-margin trace: joint_margin(6).png
+
+![User-supplied joint-margin trace from joint_margin(6).png; treatment assignment not confirmed](figures/cost_fixed_start_joint_margin_6.png)
+
+*Figure 1. Minimum-joint-margin time history. The visible minimum is approximately 0.23 rad. Treatment assignment is not confirmed.*
+
+### Joint-margin trace: joint_margin(7).png
+
+![User-supplied joint-margin trace from joint_margin(7).png; treatment assignment not confirmed](figures/cost_fixed_start_joint_margin_7.png)
+
+*Figure 2. A second joint-margin trace reaches a visually similar minimum, with some timing differences. The images are not sufficient for a sample-aligned numerical comparison.*
+
+### Condition-number trace: condition_number(3).png
+
+![User-supplied condition-number trace from condition_number(3).png; treatment assignment not confirmed](figures/cost_fixed_start_condition_number_3.png)
+
+*Figure 3. One condition-number trace is available. A paired cost-off/cost-on singularity comparison cannot be calculated from it.*
+
+The additional upload `joint_margin(8).png` is byte-for-byte identical to `joint_margin(6).png` and is represented by Figure 1. It is not independent repeat-trial evidence.
+
+| Original upload | Archived figure | Evidence note |
+| --- | --- | --- |
+| `joint_margin(6).png` | Figure 1 | Distinct joint-margin trace |
+| `joint_margin(7).png` | Figure 2 | Second distinct joint-margin trace |
+| `condition_number(3).png` | Figure 3 | Only supplied condition-number trace |
+| `joint_margin(8).png` | Figure 1 | Exact duplicate of `joint_margin(6).png` |
+
+## 3. Results supported by the plots
+
+All numbers below are approximate visual readings, not CSV-derived statistics.
+
+| Observation | Evidence | Interpretation |
+| --- | --- | --- |
+| Minimum joint margin is about **0.23 rad** in both distinct margin traces | Figures 1–2 | No clear visible improvement of the minimum |
+| Initial displayed margin is about **0.72 rad**, above the later minimum | Figures 1–2 | The first displayed sample is not the minimum-margin bottleneck |
+| Margin profiles have similar shapes but different timing | Figures 1–2 | Compare corresponding process samples, not elapsed time alone |
+| Condition number spans roughly **4.51–5.37** in the supplied trace | Figure 3 | Describes this trace only; no paired improvement is established |
+| The highest displayed condition number occurs later, not at the beginning | Figure 3 | A fixed first displayed configuration does not explain that maximum by itself |
+
+Exact changes in minimum margin, worst condition number, minimum singular value, and speed error remain **N/A** until the corresponding source data and run labels are recorded. The plots do not verify a 10 mm/s working-pass speed.
+
+## 4. Why a fixed process start can cap improvement
+
+### Joint-margin bound
+
+For bounded joint `j` at process sample `k`, define
+
+$$
+d_{k,j}=\min(q_{k,j}-q_j^{\min},\;q_j^{\max}-q_{k,j}),\qquad
+m(q_k)=\min_j d_{k,j}.
+$$
+
+Here `q` is a joint angle and the limits and margins are in radians. For the evaluated process samples `W`,
+
+$$
+M=\min_{k\in W}m(q_k).
+$$
+
+If the first process configuration `q_0` is fixed and included in `W`, then
+
+$$
+M\leq m(q_0).
+$$
+
+If the baseline already satisfies `M = m(q_0)`, improving later samples cannot increase `M`. If a later sample is worse, improvement is still possible up to the fixed-start bound.
+
+The earlier [joint-margin incident](../Incidents/FR3_JOINT_MARGIN_COST_NO_IMPROVEMENT_2026-12-07.md) reports a locked first-point margin of **0.23125247 rad** in a local patch. That is earlier reported evidence, not a newly measured exact value extracted from these screenshots.
+
+**Distinguish three starts:** the actual robot state before the approach, the first process joint configuration, and the first displayed sample need not be the same. The plotted initial margin of about 0.72 rad must not be substituted for the reported first-process margin without segment labels.
+
+**Fixed TCP pose does not necessarily mean fixed joints.** A redundant arm can have different joint configurations at the same Cartesian position and orientation. A valid multi-start approach can explore those alternatives while keeping the actual pre-approach robot state common across runs.
+
+### Singularity bounds
+
+For a consistently defined and scaled Jacobian `J_tilde`, define
+
+$$
+S=\min_{k\in W}\sigma_{\min}(\widetilde J(q_k)),
+\qquad
+K=\max_{k\in W}\kappa(\widetilde J(q_k)).
+$$
+
+Larger `S` and smaller `K` are the respective improvement directions. A fixed `q_0` gives
+
+$$
+S\leq\sigma_{\min}(\widetilde J(q_0)),
+\qquad
+K\geq\kappa(\widetilde J(q_0)).
+$$
+
+These bounds block further improvement when the first process point is the limiting sample. They do **not** imply that every unchanged singularity metric is caused by the start. Figure 3's later peak makes identifying the actual worst process sample essential.
+
+Improving joint margin also does not automatically improve singularity: distance from joint limits and Jacobian conditioning describe different properties.
+
+## 5. Other explanations that must be separated
+
+The checked-in [tracker at this source snapshot](https://github.com/ytang19-glitch/panda_franka_robot/blob/b75b385b029e28523f177500227b7ff98543f872/src/panda_moveit/src/reference_tracker.cpp#L346) provides additional explanations. These observations describe that code; the local revision used for the supplied plots was not attached.
+
+| Mechanism | Why a larger cost weight may not improve the worst metric |
+| --- | --- |
+| **Scoring after planning** | The tracker calls `computeCartesianPath()` and retiming before `scoreProcess()`, and logs `SCORING ONLY`. The diagnostic cost does not update or select the path. |
+| **Inactive joint-limit penalty** | The checked-in threshold is 0.20 rad. The penalty is zero for margins at or above that threshold. If this threshold was active and every evaluated margin stayed near or above 0.23 rad, raising its weight would still multiply zero. |
+| **Aggregate cost versus worst sample** | Lowering an average or weighted sum can improve other samples or trade one objective against another while leaving the minimum margin or worst condition number unchanged. |
+| **Restricted search and task constraints** | A local optimizer may not explore another IK branch. Pose, clearance, continuity, and timing constraints can restrict feasible alternatives. Their active role requires run logs. |
+
+The implemented joint-limit term is
+
+$$
+C_{\mathrm{limit}}
+=\sum_j\left[\max\left(0,\;1-\frac{d_j}{m_{\mathrm{desired}}}\right)\right]^2.
+$$
+
+Its default threshold comes from [cost_weights.yaml](../../config/cost_weights.yaml); the [surfacing preset](../../config/applications/surfacing.yaml) supplies weight overrides. These checked-in values are not confirmation of the effective settings in the uploaded runs.
+
+A cost must participate in candidate selection or configuration updates to change the trajectory. A lower reported cost alone does not establish an improvement in the sampled worst metric.
+
+## 6. Next controlled comparison
+
+1. **Identify the treatments:** save the cost-off and cost-on commands, effective weights, thresholds, run IDs, source revision, and CSVs. Confirm whether the extra term is used by an optimizer or only reported.
+2. **Identify the bottleneck:** tag approach and process segments; record the first process configuration, minimum-margin sample/joint/bound, minimum-singular-value sample, and maximum-condition-number sample.
+3. **Test the fixed-start hypothesis:** compare a locked first process configuration with multiple feasible starting IK configurations for the **same first TCP pose**. Validate each approach from the common actual robot state.
+4. **Isolate the additional cost:** use the same feasible candidate pool or paired seeds where practical. For the earlier multi-start study, compare maximum-margin selection with maximum-margin selection plus the stated singularity term.
+5. **Verify the final result:** evaluate final retimed trajectories and feedback separately, using the same process window, Jacobian convention, and sampling. Report margin, singularity, pose error, clearance, and working-pass speed together.
+
+**Conclusion:** these plots show no clear visible joint-margin gain from the reported cost comparison. A locked first process configuration can explain a stalled whole-path minimum when it is the bottleneck. The singularity claim needs paired data and the identity of the worst sample; a fixed Cartesian start pose alone is insufficient evidence.
+
+## Related records
+
+- [Fixed-first-point and scoring-only diagnosis](../Incidents/FR3_JOINT_MARGIN_COST_NO_IMPROVEMENT_2026-12-07.md)
+- [Single-start versus multi-start joint-margin comparison](Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md)
+- [Multi-start IK and singularity-aware selection](Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md)
+- [ROS 2 C++ application architecture](../Architecture/README.md)
+

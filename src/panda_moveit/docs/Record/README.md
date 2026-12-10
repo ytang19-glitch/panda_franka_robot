@@ -41,3 +41,5 @@ Add each report below, including unsuccessful tests.
 | --- | --- | --- | --- |
 | Series | [First comparison of TOTG and TCP speed retiming](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/README.md) | Separate linear, arc and raster records | Trajectory-specific figures and observations; arc/raster retiming image identity pending. |
 | Series | [Second comparison: single-start IK vs multi-start IK for joint margin](Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md) | Select among multiple starting IK solutions; same TCP path, orientation and 10 mm/s target | Existing plots retained; paired CSVs and run metadata needed to quantify the margin change. |
+| 2026-12-10 | [Cost function on/off: fixed-start limitations](Cost_Function_On_Off_Fixed_Start_2026-12-10.md) | User-reported cost-off/on comparison; supplied plots archived | Similar visible minimum margins; fixed-start bounds are conditional. Plot assignments and paired singularity data remain unconfirmed. |
+
