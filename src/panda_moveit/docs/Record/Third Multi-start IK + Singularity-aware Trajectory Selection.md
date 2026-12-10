@@ -9,6 +9,10 @@ Single-start IK + Baseline
 Multi-start IK + Maximum Joint Margin
 
 
+<img width="1440" height="720" alt="condition_number" src="https://github.com/user-attachments/assets/a4e80a38-5edb-4e69-aa2d-77de11b457b3" />
+
+
+
 ## Experiment E
 Multi-start IK + Joint Margin + Singularity Cost
 
