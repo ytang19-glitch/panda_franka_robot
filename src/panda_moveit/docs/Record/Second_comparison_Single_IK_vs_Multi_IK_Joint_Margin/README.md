@@ -104,13 +104,7 @@ Use the same effective weights for A and B. The prior local record also listed `
 ## Archived plots and results
 
 
-
-
-
-
-
-
-
+[SingleIK.webm](https://github.com/user-attachments/assets/e59fd928-7948-4ec4-b2d5-5a5914f2b0af)
 
 
 The original attachment labels below are retained. Their paired run IDs and CSVs are missing; confirm the planning mode before assigning them to A or B.
