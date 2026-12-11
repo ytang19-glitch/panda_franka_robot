@@ -21,6 +21,9 @@ A raster alternates straight working rows and short connectors. Evaluate working
 
 ### A · TOTG
 
+
+https://github.com/user-attachments/assets/80ec0917-39ec-4cbe-a4ff-a1a1692048c1
+
 ![TOTG speed recording attached to the raster case](https://github.com/user-attachments/assets/dae386d7-13d9-42c5-85f8-7871290cf7c3)
 
 *Figure 1. An earlier event is followed by repeated speed cycles over approximately 10–23 s.*
@@ -35,6 +38,7 @@ A raster alternates straight working rows and short connectors. Evaluate working
 Use TCP position and logs to map these cycles to rows or connectors; the phase mapping is currently unverified.
 
 ### B · TCP-speed retiming — raster-specific evidence pending
+
 
 ![Existing raster retiming attachment, shared with the arc record](https://github.com/user-attachments/assets/542457bb-7253-4a2c-8131-a56d9e38ad6c)
 
