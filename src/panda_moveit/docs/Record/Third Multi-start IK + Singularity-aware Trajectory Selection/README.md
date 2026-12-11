@@ -57,13 +57,35 @@ At the [inspected snapshot](https://github.com/ytang19-glitch/panda_franka_robot
 
 *Figure 2. Original A attachment; run ID, source CSV and planned/measured provenance are pending.*
 
+
+
+<img width="1440" height="720" alt="minimum_singular_value" src="https://github.com/user-attachments/assets/dcf8615e-7c3e-4757-ad02-fdcedfe7147e" />
+<img width="1440" height="720" alt="joint_acceleration" src="https://github.com/user-attachments/assets/5ac63f9e-e3c6-4819-a55c-5b83a445c328" />
+
+
+
+
+
+
 ### B · Multi-start, maximum joint margin
+
+<img width="1440" height="720" alt="minimum_singular_value" src="https://github.com/user-attachments/assets/b91c0921-14bd-4d55-8506-9d1b63e6c0d9" />
+<img width="1440" height="720" alt="joint_acceleration" src="https://github.com/user-attachments/assets/de42fabe-99ea-4b2a-93fc-b4ca54fdab68" />
+
+
+
+
 
 ![Experiment B: condition-number profile for multi-start IK with maximum joint margin](https://github.com/user-attachments/assets/a4e80a38-5edb-4e69-aa2d-77de11b457b3)
 
 *Figure 3. Original B attachment. A conditioning change can arise from selecting a different posture even without a singularity objective.*
 
 ### E · Multi-start, joint margin + singularity cost
+
+<img width="1440" height="720" alt="minimum_singular_value" src="https://github.com/user-attachments/assets/109f95be-76a0-4f5a-82ad-a77199df2048" />
+<img width="1440" height="720" alt="joint_acceleration" src="https://github.com/user-attachments/assets/8f621781-3abd-4484-97d6-bc03049fcb66" />
+
+
 
 ![Experiment E: condition-number profile for multi-start IK with joint margin and singularity cost](https://github.com/user-attachments/assets/a6f547f3-afe7-4cff-8098-eb6044a12082)
 
