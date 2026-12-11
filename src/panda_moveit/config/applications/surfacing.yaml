@@ -1,13 +1,32 @@
-# Experimental scoring preset; not calibrated or a hardware safety policy.
+# Experimental joint-margin IK and scoring preset; not a hardware safety policy.
 reference_tracker:
   ros__parameters:
     application_name: surfacing
-    joint_cost_weight: 5.0
+    # Used by joint-margin candidate selection and by diagnostic scoring.
+    joint_cost_weight: 0.10
     singularity_cost_weight: 10.0
     collision_cost_weight: 10.0
     smoothness_cost_weight: 3.0
-    joint_limit_cost_weight: 5.0
+    joint_limit_cost_weight: 20.0
     orientation_cost_weight: 10.0
     wrist_cost_weight: 0.0
     singularity_margin_mode: true
     # J5 restriction intentionally disabled for Panda/FR3.
+
+    # Actually select pose-equivalent IK configurations before retiming.
+    optimize_joint_margin: true
+    # Experimental SOFT target above the observed ~0.72 rad minimum.
+    # This is not a guaranteed/required 0.90 rad margin.
+    desired_joint_margin: 0.90
+    # Required floor in IK/edge checks AND retimed process preflight.
+    tcp_minimum_joint_margin_rad: 0.01
+    joint_margin_ik_attempts: 24
+    joint_margin_max_candidates: 8
+    joint_margin_ik_timeout_s: 0.01
+    joint_margin_time_budget_s: 15.0
+    joint_margin_seed_span_rad: 0.30
+    joint_margin_max_joint_step_rad: 0.15
+    joint_margin_random_seed: 42
+
+    # Other cost weights above remain diagnostic scoring terms in this V1.
+
