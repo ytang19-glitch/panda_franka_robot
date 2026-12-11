@@ -17,9 +17,15 @@ A curved Cartesian working pass tests TCP-speed tracking while the path directio
 | Missing geometry | Radius, angle, arc length and orientation policy |
 | Missing provenance | Date, run IDs, code revision, CSVs and execution logs |
 
+
+
 ## Archived speed plots
 
 ### A · TOTG
+
+
+file:///home/yujietang/Videos/Screencasts/arc.pic
+
 
 ![TOTG speed recording attached to the arc case](https://github.com/user-attachments/assets/b05c1660-a6d1-4e69-8811-59b5872167ef)
 
