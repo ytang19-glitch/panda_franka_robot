@@ -24,12 +24,8 @@ A curved Cartesian working pass tests TCP-speed tracking while the path directio
 ### A · TOTG
 
 
-https://github.com/user-attachments/assets/84c0b760-4821-4e1d-b2ee-05235b0c7476
+https://github.com/user-attachments/assets/aad58b73-f7d1-403e-bc3a-af544945742a
 
-
-
-
-file:///home/yujietang/Videos/Screencasts/arc.pic
 
 
 ![TOTG speed recording attached to the arc case](https://github.com/user-attachments/assets/b05c1660-a6d1-4e69-8811-59b5872167ef)
@@ -39,7 +35,9 @@ file:///home/yujietang/Videos/Screencasts/arc.pic
 ### B · TCP-speed retiming — run identity unresolved
 
 
-https://github.com/user-attachments/assets/2b617f74-8d9f-49ca-8c70-9ac6807acf06
+
+
+https://github.com/user-attachments/assets/86c5bd57-5ffd-4414-ba1f-9d91d6921758
 
 
 
