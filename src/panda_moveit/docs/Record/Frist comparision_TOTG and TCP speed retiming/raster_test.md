@@ -40,6 +40,17 @@ Use TCP position and logs to map these cycles to rows or connectors; the phase m
 ### B · TCP-speed retiming — raster-specific evidence pending
 
 
+
+
+
+
+
+
+
+
+
+
+
 ![Existing raster retiming attachment, shared with the arc record](https://github.com/user-attachments/assets/542457bb-7253-4a2c-8131-a56d9e38ad6c)
 
 *Figure 2. Original attachment retained for traceability. It has the same image bytes as the arc retiming attachment; identify the run before using it for raster statistics.*
