@@ -21,6 +21,11 @@ A straight Cartesian working pass tests speed variation along the line and near 
 
 ### A · TOTG
 
+
+https://github.com/user-attachments/assets/fdfe021b-2e01-475c-a39c-c892ba5e1002
+
+
+
 ![Full TOTG speed recording for the linear case](../figures/first_comparison_totg_full.png)
 
 *Figure 1. Full recording versus elapsed simulation time.*
@@ -30,6 +35,12 @@ A straight Cartesian working pass tests speed variation along the line and near 
 *Figure 2. The zoom resolves two motion events; the later one peaks near 120 mm/s.*
 
 ### B · TCP-speed retiming
+
+
+
+https://github.com/user-attachments/assets/98ea7ece-9fac-46f3-ab1a-3ce3dc69bdd4
+
+
 
 ![Full TCP-retiming speed recording for the linear case](../figures/first_comparison_tcp_retiming_full.png)
 
