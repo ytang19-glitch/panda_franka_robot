@@ -24,6 +24,11 @@ A curved Cartesian working pass tests TCP-speed tracking while the path directio
 ### A · TOTG
 
 
+https://github.com/user-attachments/assets/84c0b760-4821-4e1d-b2ee-05235b0c7476
+
+
+
+
 file:///home/yujietang/Videos/Screencasts/arc.pic
 
 
@@ -32,6 +37,11 @@ file:///home/yujietang/Videos/Screencasts/arc.pic
 *Figure 1. Two motion events are visible: the earlier peak is near 92 mm/s; the later high-speed section is near 58–62 mm/s.*
 
 ### B · TCP-speed retiming — run identity unresolved
+
+
+https://github.com/user-attachments/assets/2b617f74-8d9f-49ca-8c70-9ac6807acf06
+
+
 
 ![Existing TCP-retiming attachment, also used in the raster record](https://github.com/user-attachments/assets/051d0a46-66d7-455f-8b68-45356e16066e)
 
