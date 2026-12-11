@@ -103,7 +103,21 @@ Use the same effective weights for A and B. The prior local record also listed `
 
 ## Archived plots and results
 
+
+
+
+
+
+
+
+
+
+
 The original attachment labels below are retained. Their paired run IDs and CSVs are missing; confirm the planning mode before assigning them to A or B.
+
+https://github.com/user-attachments/assets/dceebc68-12ed-4d8a-965c-fcbed326b7f3
+
+
 
 ![First archived joint-margin plot, originally labeled Surfacing f](https://github.com/user-attachments/assets/b17451c4-76d2-4b38-86db-197c6237b4b6)
 
