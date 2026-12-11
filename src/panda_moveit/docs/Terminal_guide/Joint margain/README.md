@@ -1,12 +1,12 @@
-# FR3 Joint Margin — Commands and Ablation Experiments
+# FR3 Joint Margin — Commands and A–E Objective Ablation
 
-**Goal:** Increase the minimum joint-limit margin over the complete process path while keeping the same TCP geometry, orientation and target working-pass speed of **10 mm/s**.
+**Goal:** Compare the five experiments in the A–E study: single-start baseline, maximum joint margin, maximum minimum singular value, minimum maximum condition number, and a weighted cost function. Keep the same TCP geometry, orientation and target working-pass speed of **10 mm/s**.
 
-This single guide covers setup, reference generation, Home reset, preview, execution, recording, plotting and controlled ablations.
+This single guide covers setup, reference generation, Home reset, available execution commands, recording, plotting and the A–E objective comparison. Sections 4–5 define the experiment matrix and which comparisons answer each question.
 
 ## 1. Implementation prerequisites
 
-Use the isolated FR3 Gazebo environment. The main A/B procedure requires the user's locally installed execution-enabled multi-start workflow.
+Use the isolated FR3 Gazebo environment. The A/B commands require the locally installed execution-enabled multi-start workflow. C, D and E additionally require active objective selection and replay of a common candidate pool; their command-line interface is not present in the inspected repository.
 
 | Capability | Checked-in source at [dd779522](https://github.com/ytang19-glitch/panda_franka_robot/tree/dd779522fe0539f08ab86d1c609b2c10a160f7dd) | Required local addition |
 | --- | --- | --- |
@@ -146,9 +146,11 @@ ros2 pkg prefix panda_moveit
 
 A Git commit alone does not capture uncommitted local additions. Preserve those additions and effective configuration with the results.
 
-## 3. A/B commands — single-start vs multi-start
+## 3. Available A/B commands — single-start vs maximum margin
 
 **A** uses a single process-start IK solution. **B** explores alternatives for the same first TCP pose, generates complete paths and selects the largest whole-path minimum margin among feasible candidates.
+
+These commands cover A and B from the matrix in Section 4. The repository does not establish C/D/E selector flags; do not relabel a B run as C, D or E.
 
 Keep `--application surfacing` for both. Changing to `baseline` application also changes scoring weights and confounds the comparison.
 
@@ -258,183 +260,142 @@ python3 "$PLOT_SCRIPT" "$MEASURED_CSV" \
 
 Use a separate output directory for A. For a full-recording overview, omit both time bounds and `--target-mm-s`. Select matching physical working regions; their elapsed-time bounds usually differ. An overall 0.1–0.9 crop still includes internal raster turns.
 
-## 4. Ablation matrix
+## 4. A–E ablation design
 
-| Study | Treatments | Question |
-| --- | --- | --- |
-| Main A/B | Single-start vs multi-start, limit 8 | Does the combined search-and-selection strategy help? |
-| Candidate count | Multi-start, limits 2 / 4 / 8 | How sensitive is performance to search size? |
-| Scoring control | One saved trajectory, joint-limit weight 0 / 5 | Does only the reported score change? |
-| Active cost, if implemented locally | Same saved feasible pool, ranking weight 0 / 5 | Does the joint-limit term change path selection? |
-| Optional singularity objective | Same saved pool, margin ranking vs documented margin + singularity ranking | Does added conditioning improve while preserving margin and speed? |
+This is the intended experiment matrix. B–E change the **trajectory-selection objective**, using the same multi-start search and the same saved feasible candidate pool.
 
-Keep path, orientation, TCP, scene, Home, limits, sampling, timing mode and all unrelated weights fixed. The checked-in surfacing weights are joint **5**, singularity **10**, collision **10**, smoothness **3**, joint-limit **5**, orientation **10**, wrist **0**. Save effective local values and thresholds.
-
-The last two studies require an actual ranking interface. The inspected manager documentation does not establish its flags. Do not assume a post-planning score is an optimizer input.
-
-### 4.1 Candidate-count commands
-
-Define this helper in T3. It runs previews only:
-
-```bash
-run_margin_preview() {
-  local candidate_limit="$1"
-  local ik_seed="$2"
-  local repeat_label="$3"
-  python3 src/panda_moveit/scripts/run_experiment.py \
-    --name "joint_margin_K${candidate_limit}_seed${ik_seed}_${repeat_label}_preview" \
-    --planner multi_ik \
-    --mode multi_start \
-    --application surfacing \
-    --ik-candidates "$candidate_limit" \
-    --ik-attempts 64 \
-    --ik-seed "$ik_seed" \
-    --search-seconds 300 \
-    --timing-mode tcp_speed \
-    --speed 10
-}
-```
-
-Return Home, then run sequentially:
-
-```bash
-run_margin_preview 2 42 r01
-run_margin_preview 4 42 r01
-run_margin_preview 8 42 r01
-```
-
-For feedback comparisons, use the Section 3 execution command with the corresponding candidate count, seed and a new execution name. Reset Home before **every** execution.
-
-The strongest count comparison takes the first 2/4/8 candidates from one saved pool with a common baseline. A common seed alone does not guarantee identical prefixes when stopping rules or validation failures differ. If the interface cannot replay a pool, report separate searches under the same attempt/time limits. Record actual feasible counts; larger requested counts need not produce better results.
-
-### 4.2 Seeds and repeats
-
-Use seeds **42, 43, 44, 45, 46** as an initial planning study. For every seed, repeat both Section 3 A/B commands with matching settings and unique names. The count-study previews can use:
-
-```bash
-for ik_seed in 43 44 45 46; do
-  run_margin_preview 2 "$ik_seed" r01
-  run_margin_preview 4 "$ik_seed" r01
-  run_margin_preview 8 "$ik_seed" r01
-done
-```
-
-For measured repeats, balance order, for example A→B then B→A, and reset Home each time. Same-seed repeats assess run variability; different seeds also assess search variability. Five seeds are an initial sample, not proof of statistical significance.
-
-Report paired changes per seed, variability, runtime and success counts. Retain failed and timed-out trials in the denominator.
-
-### 4.3 Weight 0 vs 5 — reproducible scoring control
-
-The checked-in reference launch declares neither `joint_limit_cost_weight` nor timing arguments. Its tracker uses TOTG, then reports costs. Passing undeclared argument names does not establish an ablation.
-
-Use this separate no-motion diagnostic with the checked-in tracker. In T2, stop the raster generator and start this supported linear reference:
-
-```bash
-ros2 run panda_reference_trajectories reference_generator --ros-args \
-  -p frame_id:=fr3_link0 \
-  -p path_topic:=/fr3_reference/cartesian_path \
-  -p path_type:=linear \
-  -p orientation_x:=1.0 -p orientation_y:=0.0 \
-  -p orientation_z:=0.0 -p orientation_w:=0.0 \
-  -p start_x:=0.307 -p start_y:=0.025 -p start_z:=0.487 \
-  -p goal_x:=0.307 -p goal_y:=0.125 -p goal_z:=0.487 \
-  -p step_size:=0.005
-```
-
-Return Home, then in T3:
-
-```bash
-mkdir -p recording
-test ! -e "$PWD/recording/joint_margin_score_control_01.csv" && \
-ros2 launch panda_moveit reference_tracking.launch.py \
-  profile:=fr3_gazebo application:=surfacing execute:=false \
-  repeat_count:=1 \
-  cost_csv_path:="$PWD/recording/joint_margin_score_control_01.csv"
-```
-
-Use a new suffix if the file exists. After successful preview, rescore the **same** single-row process summary using the fixed surfacing weights:
-
-```bash
-python3 - "$PWD/recording/joint_margin_score_control_01.csv" <<'PY'
-import csv
-import math
-import sys
-
-with open(sys.argv[1], newline="", encoding="utf-8") as stream:
-    rows = list(csv.DictReader(stream))
-if len(rows) != 1:
-    raise SystemExit("Expected one process-summary row; check the CSV schema.")
-row = rows[0]
-
-def number(key):
-    value = float(row[key])
-    if not math.isfinite(value):
-        raise SystemExit(f"Non-finite field: {key}")
-    return value
-
-if number("invalid_samples") != 0:
-    raise SystemExit("Invalid trajectory samples: not a valid trial.")
-weights = {
-    "joint": 5.0, "singularity": 10.0, "clearance": 10.0,
-    "smoothness": 3.0, "orientation": 10.0, "wrist": 0.0,
-}
-base = sum(weight * number(term) for term, weight in weights.items())
-penalty = number("joint_margin")
-margin = number("min_joint_margin_rad")
-print("joint_limit_weight,rescored_total,min_joint_margin_rad")
-for weight in (0.0, 5.0):
-    print(f"{weight:.1f},{base + weight * penalty:.10g},{margin:.10g}")
-PY
-```
-
-Both rows must have the **same minimum margin**, because geometry is unchanged. The total difference is $5C_{\mathrm{limit}}$, which is zero when the penalty is inactive. Totals under different weights are different objectives; compare physical metrics when assessing paths.
-
-This is a negative control for scoring, not an active optimization or 10 mm/s experiment. Keep it separate from the raster A/B study.
-
-### 4.4 Active ranking-cost ablation
-
-When a local selector really uses the term:
-
-1. Save one feasible candidate pool, including its baseline, and the effective ranking formula.
-2. Rank that same pool with joint-limit weight **0.0**, then **5.0**, keeping all other settings fixed. Save the exact supported command or configuration override.
-3. Compare selected candidate identity and the physical metrics below. If the same path is selected, report no selection change.
-4. For singularity ranking, reuse the pool and document its coefficient, normalization and joint-margin requirement. Do not also change search size or geometry.
-
-A strict max-min-margin selector may ignore `joint_limit_cost_weight` altogether. Verify its call path before claiming a weight sweep. The checked-in tracker alone cannot perform this active ablation.
-
-## 5. Evaluation and result sheet
-
-For process sample $k$ and bounded joint $j$, with angles and limits in radians:
-
-$$
-d_{k,j}=\min(q_{k,j}-q_j^{\min},q_j^{\max}-q_{k,j}),\qquad
-m_k=\min_j d_{k,j},\qquad M(Q)=\min_k m_k.
-$$
-
-The intended multi-start selection is $Q^*=\arg\max_{Q\in\mathcal F}M(Q)$ over the finite feasible pool $\mathcal F$. Include the first process point and all internal turns. If its joints $q_0$ are fixed, $M(Q)\leq m(q_0)$; a first-point bottleneck can cap improvement.
-
-The soft penalty uses $[\max(0,1-d_{k,j}/m_{\mathrm{desired}})]^2$, with checked-in `desired_joint_margin=0.20` rad. It is zero above that threshold. Lowering its average is different from maximizing $M$, and the soft threshold is distinct from a hard feasibility margin.
-
-| Record for each paired trial | A | B | Change |
+| Experiment | IK method | Optimization / selection objective | Improvement direction |
 | --- | --- | --- | --- |
-| Run ID / revision and local patch / seed | pending | pending | — |
-| Requested / distinct / feasible candidates; selected ID | pending | pending | — |
-| Objective / effective weights / actual timing mode | pending | pending | — |
-| Planned $M$ / measured $M$ (rad) | pending | pending | B − A |
-| First-process margin / bottleneck sample, joint, bound | pending | pending | — |
-| 5th percentile / mean of $m_k$ (rad) | pending | pending | B − A |
-| Minimum singular value / maximum condition number | pending | pending | B − A |
-| Working-pass speed RMSE (mm/s) / time in 9.5–10.5 mm/s (%) | pending | pending | B − A |
-| TCP position/orientation error / minimum clearance | pending | pending | B − A |
-| Joint velocity/acceleration peaks / process duration | pending | pending | B − A |
-| Search time / execution success / failure reason | pending | pending | B − A |
-| Trajectory, feedback CSV and verified process windows | pending | pending | — |
+| **A** | Single-start IK | Baseline: one feasible process path | Reference |
+| **B** | Multi-start IK | Maximum whole-path minimum **joint margin** | Larger $M$ |
+| **C** | Multi-start IK | Maximum whole-path minimum **singular value** | Larger $S$ |
+| **D** | Multi-start IK | Minimum whole-path maximum **condition number** | Smaller $K$ |
+| **E** | Multi-start IK | Minimum **weighted cost function** | Smaller $J_w$ under the same fixed weights |
 
-Larger margin and minimum singular value, and smaller maximum condition number, are desirable. Use the same TCP Jacobian, frame and scaling throughout. Joint margin alone does not establish singularity avoidance.
+“Maximum joint margin” in B means the worst joint at the worst process sample, not the first-point margin or an average. C and D also use the worst sample over the complete process path.
 
-Evaluate full-process geometric validity and the approach separately. Assess speed on matching physical working-pass regions, reporting turns and ramps separately. Compare planned against planned and measured against measured; exclude waiting and Home. Match spatial sampling for geometry statistics and use time weighting when feedback intervals vary.
+### 4.1 Precise objectives
 
-No results are asserted by this template. Report failed trials, fallback timing and unavailable pool replay explicitly.
+Let $Q_i=(q_{i,0},\ldots,q_{i,N_i-1})$ be candidate process trajectory $i$, where $q_{i,k}$ is its joint configuration at sample $k$. Let $\mathcal F$ be the **same saved set** of feasible candidates for B, C, D and E. Every candidate must pass the same approach, pose, joint-limit, collision, continuity and retiming checks.
+
+For bounded joint $j$ with model limits $q_j^{\min},q_j^{\max}$, define
+
+$$
+d_{i,k,j}=\min(q_{i,k,j}-q_j^{\min},\;q_j^{\max}-q_{i,k,j}),
+\qquad M_i=\min_{k,j}d_{i,k,j}.
+$$
+
+Use the same scaled full-pose TCP Jacobian for every candidate:
+
+$$
+\bar J(q)=
+\begin{bmatrix}
+J_v(q)\\
+LJ_\omega(q)
+\end{bmatrix},\qquad L=0.30\ {\rm m},
+$$
+
+where $J_v$ and $J_\omega$ map joint velocity to TCP linear and angular velocity in a common frame. Let $\sigma_{\min}$ and $\sigma_{\max}$ be its smallest and largest of six singular values. Define
+
+$$
+S_i=\min_k\sigma_{\min}(\bar J(q_{i,k})),\qquad
+K_i=\max_k\frac{\sigma_{\max}(\bar J(q_{i,k}))}
+{\sigma_{\min}(\bar J(q_{i,k}))}.
+$$
+
+At exact rank loss, use $K_i=\infty$. With radians treated as dimensionless, the scaled singular values have length units and $K_i$ is dimensionless. Keep the same TCP link, reference point, frame and $L$ across all runs.
+
+| Experiment | Selection from $\mathcal F$ |
+| --- | --- |
+| B | $Q_B=\operatorname*{arg\,max}_{Q_i\in\mathcal F}M_i$ |
+| C | $Q_C=\operatorname*{arg\,max}_{Q_i\in\mathcal F}S_i$ |
+| D | $Q_D=\operatorname*{arg\,min}_{Q_i\in\mathcal F}K_i$ |
+| E | $Q_E=\operatorname*{arg\,min}_{Q_i\in\mathcal F}J_w(Q_i)$ |
+
+A uses its single-start baseline path. Include that path in $\mathcal F$ when feasible, so B–E can be compared against it. Record a deterministic tie-break rule, such as the smallest saved candidate ID.
+
+**C and D are different objectives.** C raises the weakest singular value; D reduces a ratio. A lower condition number does not necessarily mean a larger minimum singular value because the maximum singular value can change too. Report both metrics for all five experiments.
+
+### 4.2 E — weighted objective
+
+For this study, define E using the existing normalized trajectory cost terms and the fixed surfacing coefficients:
+
+$$
+J_w(Q)=5C_{\rm joint}(Q)+10C_{\rm singularity}(Q)
++10C_{\rm clearance}(Q)+3C_{\rm smoothness}(Q)
++5C_{\rm limit}(Q)+10C_{\rm orientation}(Q)+0C_{\rm wrist}(Q).
+$$
+
+The terms respectively penalize joint movement, poor Jacobian conditioning, insufficient clearance, configuration roughness, insufficient joint-limit margin, orientation error and wrist restriction. Use the normalization and aggregation implemented in the [tracker](../../../src/reference_tracker.cpp), rather than summing quantities with arbitrary units.
+
+This formula specifies the intended E treatment; the checked-in tracker currently **reports** it after planning. E requires the local selector to minimize it across the same saved pool. Save the effective formula, normalization, thresholds and configuration with each result.
+
+The checked-in `desired_joint_margin` is **0.20 rad**, `desired_sigma` is **0.10** in the scaled units, and surfacing enables the singularity threshold mode. Threshold penalties can be zero for all candidates. Log each component and its weighted contribution; do not assume a nonzero weight produces a selection effect.
+
+A weighted objective permits trade-offs. E need not have the best individual $M$, $S$ or $K$. Compare the same physical metrics across A–E; weighted totals from different weight configurations are different objectives.
+
+### 4.3 Corresponding comparisons
+
+| Comparison | What changes | Question answered |
+| --- | --- | --- |
+| **A → B** | Single-start baseline to multi-start maximum-margin selection | Does the complete multi-start margin strategy improve margin? |
+| **B ↔ C** | Same candidates; margin objective vs weakest-singular-value objective | What margin/weak-direction trade-off does the objective create? |
+| **C ↔ D** | Same candidates; absolute weakest singular value vs condition-number ratio | How do these two singularity criteria select different postures? |
+| **B ↔ D** | Same candidates; margin objective vs condition-number objective | What is the margin/conditioning trade-off? |
+| **E ↔ B/C/D** | Same candidates; weighted objective vs each individual objective | Does the weighted objective provide a useful compromise? |
+| **A ↔ B/C/D/E** | Baseline vs each complete method | What is the overall benefit relative to single-start IK? |
+
+A→B changes both search and selection. B–E isolate selection only when their candidate pool is identical. Technically, this A–E matrix is an **objective comparison** within the ablation study. A component-removal ablation of E would additionally compare E against E without the joint-limit term, E without the singularity term, etc.; those are separate optional experiments.
+
+### 4.4 Execution sequence and command availability
+
+1. Establish Home and keep the raster reference, orientation, TCP, scene, joint limits, timing target and validation settings fixed.
+2. Generate the single-start A baseline and one multi-start pool using a recorded seed, attempt count and time limit. Save full candidate trajectories, baseline ID, validation outcomes and effective settings.
+3. Evaluate every feasible candidate under all B–E metrics on equivalent process sampling. Rank the **same saved pool** four ways. Do not regenerate a different pool for each objective.
+4. Save selected candidate IDs and the complete ranking table. Preview the selected A–E trajectories and validate their actual timing before execution.
+5. Execute each selected trajectory from Home, with a new run ID and feedback recording. If execution replans, preserve the selected start/path or explicitly report the change; a replan to another candidate breaks the intended treatment.
+6. Repeat with paired seeds, for example **42, 43, 44, 45, 46**. Balance execution order across repeats and retain failures and timeouts in the results.
+
+| Experiment | Commands / support |
+| --- | --- |
+| A | Section 3: `--mode baseline` |
+| B | Section 3: `--mode multi_start`, with verified maximum-margin selection |
+| C | Requires local selector support for maximizing $S_i$ on the saved pool |
+| D | Requires local selector support for minimizing $K_i$ on the saved pool |
+| E | Requires local selector support for minimizing the specified $J_w$ on the saved pool |
+
+The inspected repository contains no verified C/D/E CLI or saved-pool replay interface. This document defines their objectives and required procedure; it does not claim those modes are installed. Add their exact commands after inspecting the local selector. Do not pass invented mode names, change `application` to represent these objectives, or treat `SCORING ONLY` as active selection.
+
+Keep candidate-count sweeps and score-only weight checks as secondary diagnostics. They do not replace the A–E matrix in this section.
+
+## 5. Common evaluation and result table
+
+Use the complete process, including the first process point and internal turns, for geometric and worst-case metrics. If the first joint configuration $q_0$ is fixed, then $M(Q)\leq\min_jd_{0,j}$; a bottleneck there can cap later improvement. A fixed TCP pose does not require identical joint configurations on a redundant arm.
+
+Validate the approach separately. For speed, identify matching physical working-pass regions in each measured recording, exclude approach/waiting/Home, and report turns and ramps separately. An overall 0.1–0.9 crop does not remove internal raster turns.
+
+**Fill planned and measured tables separately.** The entries below are pending results.
+
+| Metric | A: baseline | B: joint margin | C: minimum singular value | D: condition number | E: weighted cost |
+| --- | --- | --- | --- | --- | --- |
+| Whole-path minimum joint margin $M$ (rad) ↑ | pending | pending | pending | pending | pending |
+| 5th percentile / mean sample margin (rad) ↑ | pending | pending | pending | pending | pending |
+| Whole-path minimum singular value $S$ ↑ | pending | pending | pending | pending | pending |
+| Whole-path maximum condition number $K$ ↓ | pending | pending | pending | pending | pending |
+| Weighted score $J_w$, using the same E definition ↓ | pending | pending | pending | pending | pending |
+| Working-pass speed RMSE (mm/s) ↓ | pending | pending | pending | pending | pending |
+| Time within 9.5–10.5 mm/s (%) ↑ | pending | pending | pending | pending | pending |
+| Maximum TCP position/orientation error ↓ | pending | pending | pending | pending | pending |
+| Minimum collision clearance (m) ↑ | pending | pending | pending | pending | pending |
+| Peak joint velocity / acceleration | pending | pending | pending | pending | pending |
+| Search time / ranking time / process duration (s) | pending | pending | pending | pending | pending |
+| Execution success / attempted trials | pending | pending | pending | pending | pending |
+
+Evaluate $J_w$ for every trajectory with the same fixed coefficients, even when a different objective selected it. Hard validity requirements still apply regardless of which scalar objective improves.
+
+Save run IDs, source/local patch, pool ID, seed, attempted/distinct/feasible counts, selected candidate, tie-break rule, first-process margin, bottleneck sample/joint/bound, actual timing method, trajectory files, feedback CSVs and verified process windows.
+
+Use the same Jacobian convention and spatial sampling across B–E. Time-weight feedback speed statistics when intervals are irregular. Report paired changes across seeds with variability and success counts; five seeds are an initial sample, not proof of statistical significance. A planned improvement does not establish measured tracking improvement.
 
 ## 6. Troubleshooting
 
@@ -443,7 +404,7 @@ No results are asserted by this template. Report failed trials, fallback timing 
 | Missing multi-start, manager or logger | Check Section 1 and the installed overlay; a documentation update does not install local additions |
 | `Invalid path_type: raster` | Installed generator lacks raster dispatch; use the required local revision |
 | Accepted option but unchanged behavior | Inspect effective parameters and ranking/timing call paths |
-| `SCORING ONLY` | Cost is diagnostic; use Section 4.3 to distinguish rescoring from selection |
+| `SCORING ONLY` | Cost is diagnostic; Section 4.2 defines E's required active ranking |
 | Minimum margin unchanged | Locate the bottleneck; check fixed first-process joints, inactive penalty and search diversity |
 | TCP timing rejected or TOTG fallback | Record failure; resolve feasibility before calling it a successful TCP-speed trial |
 | Plot script missing | Define `PLOT_SCRIPT` in T3 and check the actual file |
@@ -471,4 +432,4 @@ source install/setup.bash
 - [Singularity-aware study](../../Record/Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md)
 - [Cost on/off and fixed-start diagnosis](../../Record/Experiment%20log/Cost_Function_On_Off_Fixed_Start_2026-12-10.md)
 
-Checked-in interfaces and the summary CSV schema were inspected at the snapshot in Section 1. The local manager, multi-start planner, evaluation and plotting interfaces require the installed-workspace preflight. These commands have not been rerun in Gazebo as part of this documentation update; raster timing feasibility and measured improvement remain to be established.
+Checked-in interfaces and scoring definitions were inspected at the snapshot in Section 1. C/D/E selection and candidate-pool replay are specified experiment requirements, not verified installed modes. The local manager, multi-start planner, evaluation and plotting interfaces require the installed-workspace preflight. These commands have not been rerun in Gazebo as part of this documentation update; raster timing feasibility and measured improvement remain to be established.
