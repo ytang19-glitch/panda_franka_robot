@@ -41,12 +41,7 @@ Use TCP position and logs to map these cycles to rows or connectors; the phase m
 
 
 
-
-
-
-
-
-
+[raster.webm](https://github.com/user-attachments/assets/32951ba1-33c7-43f9-a2e2-9c32f9a47e82)
 
 
 
