@@ -18,14 +18,14 @@ Joint margin measures proximity to joint limits; singularity metrics measure the
 
 For example, a cost-aware geometric optimization may be written as
 
-$
+$$
 \begin{aligned}
 \min_{q_1,\ldots,q_N}\quad & C_{\mathrm{base}}(q_{0:N})+
 w_m C_{\mathrm{limit}}(q_{0:N})+w_s C_{\mathrm{sing}}(q_{0:N})\\
 \text{subject to}\quad & q_0=q_{\mathrm{fixed}},\\
 & \mathrm{FK}(q_k)=T_k,\quad k=0,\ldots,N.
 \end{aligned}
-$
+$$
 
 Here $q_k\in\mathbb R^7$ is the FR3 joint configuration at process waypoint $k$ (radians), $T_k$ is the required TCP pose, $N$ is the final waypoint index, and $w_m,w_s\geq0$ are cost weights. $C_{\mathrm{base}}$ denotes the other objective terms; $C_{\mathrm{limit}}$ and $C_{\mathrm{sing}}$ denote trajectory-level joint-limit and singularity penalties. This is an illustrative optimization formulation, not a claim that the recorded tracker implements this solver. Joint limits, collision clearance and other applicable constraints must also be enforced.
 
