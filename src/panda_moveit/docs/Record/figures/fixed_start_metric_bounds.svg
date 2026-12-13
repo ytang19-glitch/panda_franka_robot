@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="455" viewBox="0 0 1000 455" role="img" aria-labelledby="title desc">
+<title id="title">Fixed first configuration limits worst-case trajectory metrics</title>
+<desc id="desc">Two schematic plots of joint margin and Jacobian condition number. Both cost-on and cost-off curves share a fixed first point. Later points improve with costs, but the limiting first point remains unchanged.</desc>
+<rect width="1000" height="455" rx="12" fill="#ffffff"/>
+<g font-family="Arial, sans-serif" fill="#172b40">
+<text x="500" y="32" font-size="23" font-weight="700" text-anchor="middle">Fixed-start limitation in trajectory optimization</text>
+<text x="500" y="55" font-size="13" fill="#52677c" text-anchor="middle">Illustrative bottleneck case — not experimental data</text>
+<g transform="translate(80,103)">
+<text x="180" y="-17" font-size="17" font-weight="700" text-anchor="middle">A. Joint margin: larger is better</text>
+<path d="M0 0 V224 H370" fill="none" stroke="#334155" stroke-width="1.8"/>
+<path d="M0 190 H370" stroke="#b45309" stroke-width="1.6" stroke-dasharray="7 5"/>
+<path d="M0 190 L60 145 L120 122 L180 151 L240 117 L300 141 L360 110" fill="none" stroke="#64748b" stroke-width="3" stroke-linejoin="round"/>
+<path d="M0 190 L60 99 L120 69 L180 93 L240 49 L300 74 L360 43" fill="none" stroke="#087f8c" stroke-width="3.2" stroke-linejoin="round"/>
+<circle cx="0" cy="190" r="5.5" fill="#b45309" stroke="white" stroke-width="1.5"/>
+<text x="9" y="211" font-size="12" fill="#92400e">Fixed minimum m(q₀)</text>
+<text x="-13" y="190" text-anchor="end" font-size="12">m(q₀)</text>
+<text x="-39" y="111" transform="rotate(-90 -39 111)" text-anchor="middle" font-size="14">Joint margin (rad)</text>
+<text x="0" y="243" font-size="12" text-anchor="middle">0</text><text x="360" y="243" font-size="12" text-anchor="middle">N</text>
+<text x="185" y="265" text-anchor="middle" font-size="14">Process waypoint index k</text>
+</g>
+<g transform="translate(570,103)">
+<text x="180" y="-17" font-size="17" font-weight="700" text-anchor="middle">B. Condition number: smaller is better</text>
+<path d="M0 0 V224 H370" fill="none" stroke="#334155" stroke-width="1.8"/>
+<path d="M0 34 H370" stroke="#b45309" stroke-width="1.6" stroke-dasharray="7 5"/>
+<path d="M0 34 L60 78 L120 99 L180 70 L240 110 L300 85 L360 115" fill="none" stroke="#64748b" stroke-width="3" stroke-linejoin="round"/>
+<path d="M0 34 L60 120 L120 155 L180 131 L240 175 L300 149 L360 186" fill="none" stroke="#087f8c" stroke-width="3.2" stroke-linejoin="round"/>
+<circle cx="0" cy="34" r="5.5" fill="#b45309" stroke="white" stroke-width="1.5"/>
+<text x="9" y="23" font-size="12" fill="#92400e">Fixed maximum κ(J̃(q₀))</text>
+<text x="-39" y="111" transform="rotate(-90 -39 111)" text-anchor="middle" font-size="14">Condition number κ</text>
+<text x="0" y="243" font-size="12" text-anchor="middle">0</text><text x="360" y="243" font-size="12" text-anchor="middle">N</text>
+<text x="185" y="265" text-anchor="middle" font-size="14">Process waypoint index k</text>
+</g>
+<g transform="translate(180,398)" font-size="14">
+<path d="M0 0 H40" stroke="#64748b" stroke-width="3"/><text x="49" y="5">Cost OFF</text>
+<path d="M170 0 H210" stroke="#087f8c" stroke-width="3"/><text x="219" y="5">Cost ON</text>
+<path d="M340 0 H380" stroke="#b45309" stroke-width="2" stroke-dasharray="7 5"/><text x="389" y="5">Fixed-start bound</text>
+</g>
+<text x="500" y="435" text-anchor="middle" font-size="14" font-weight="700">Later waypoints can improve while both worst-case metrics remain unchanged.</text>
+</g></svg>
