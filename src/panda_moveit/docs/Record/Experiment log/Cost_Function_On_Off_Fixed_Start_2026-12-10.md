@@ -6,7 +6,7 @@
 
 **Finding:** the supplied joint-margin traces show no clear visible increase in the minimum margin. Adding a cost term does not guarantee better minimum joint margin or singularity metrics. A fixed first process **joint configuration** can prevent the whole-path worst metric from improving **when that configuration is the bottleneck**.
 
-The screenshots alone do not prove that the fixed start caused both outcomes. In particular, the available condition-number trace reaches its worst values later in the displayed motion.
+on.
 
 ## 1. Comparison being recorded
 
