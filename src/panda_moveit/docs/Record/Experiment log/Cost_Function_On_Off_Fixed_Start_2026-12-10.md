@@ -10,9 +10,30 @@
 
 ## 1. Physical intuition: the fixed-start bottleneck
 
+![Two computed FR3 arm configurations with the same hand TCP pose and different joint margins](../figures/fixed_start_fr3_configurations.svg)
+
+*Figure 1. URDF-based FR3 configuration comparison, computed for illustration rather than measured in the recorded surfacing experiment. Both arms reach the same hand TCP position and orientation. The locked configuration (A) has J3 near its upper limit; the alternative configuration (B) changes the arm posture without moving the TCP. Joint-center locations are projected into 2D; the link thickness, TCP marker and dashed process path are schematic.*
+
+| First process configuration | A: locked IK | B: alternative IK |
+| --- | ---: | ---: |
+| Minimum joint margin (rad) | 0.141 | 0.410 |
+| Limiting joint | J3 | J6 |
+| Scaled Jacobian condition number | 4.249 | 4.130 |
+
+The numerical example uses the [FR3 simulation URDF](../../../config/fr3_sim/fr3_gazebo.urdf), its revolute joint limits and the `fr3_hand_tcp` frame. The configurations, in joint order J1–J7 and radians, are:
+
+```text
+q_A = [-1.59839065, 0.83544736, 2.75998565, -2.01000983, -0.02590324, 0.88564698, 1.23407394]
+q_B = [ 0.40000000,-0.75000000, 0.20000000, -2.00000000,  0.12000000, 0.85000000, 0.50000000]
+```
+
+A numerical bounded IK solve matches the target pose from configuration B with configuration A. Both reach approximately $(0.1261,0.1478,0.5855)$ m in the base frame, with the same rotation. The geometric Jacobian is scaled as $\widetilde J=[J_v/\ell;J_\omega]$, using characteristic length $\ell=0.4$ m; its condition numbers are illustrative and should not be compared directly with the experimental plots unless their scaling matches. Both configurations satisfy URDF joint-position limits; self-collision, environmental clearance and approach feasibility have not been checked.
+
+**Physical interpretation:** With configuration A locked, cost ON and cost OFF must begin with the same joint margin and singularity metric. Allowing configuration B as an initial IK candidate increases the starting margin and slightly improves conditioning in this example. This does not guarantee an improvement along the full trajectory.
+
 ![Two conceptual plots comparing cost-on and cost-off trajectories with the same fixed first configuration](../figures/fixed_start_metric_bounds.svg)
 
-*Figure 1. AI-authored vector schematic, not measured data. Left: later joint margins increase, but the minimum remains at the locked first waypoint. Right: later Jacobian condition numbers decrease, but the maximum remains at the same waypoint. Both panels assume the first process configuration is the bottleneck.*
+*Figure 2. AI-authored vector schematic, not measured data. Left: later joint margins increase, but the minimum remains at the locked first waypoint. Right: later Jacobian condition numbers decrease, but the maximum remains at the same waypoint. Both panels assume the first process configuration is the bottleneck.*
 
 Joint margin measures proximity to joint limits; singularity metrics measure the loss of Cartesian motion capability through the Jacobian. Both depend on the joint configuration. A cost weight changes the optimization objective, not the set of configurations that the optimizer is allowed to modify.
 
@@ -51,28 +72,28 @@ Keep the Cartesian reference, tool orientation, robot model, scene, timing targe
 
 ![User-supplied joint-margin trace from joint_margin(6).png; treatment assignment not confirmed](../figures/cost_fixed_start_joint_margin_6.png)
 
-*Figure 2. Minimum-joint-margin time history. The visible minimum is approximately 0.23 rad. Treatment assignment is not confirmed.*
+*Figure 3. Minimum-joint-margin time history. The visible minimum is approximately 0.23 rad. Treatment assignment is not confirmed.*
 
 ### Joint-margin trace: joint_margin(7).png
 
 ![User-supplied joint-margin trace from joint_margin(7).png; treatment assignment not confirmed](../figures/cost_fixed_start_joint_margin_7.png)
 
-*Figure 3. A second joint-margin trace reaches a visually similar minimum, with some timing differences. The images are not sufficient for a sample-aligned numerical comparison.*
+*Figure 4. A second joint-margin trace reaches a visually similar minimum, with some timing differences. The images are not sufficient for a sample-aligned numerical comparison.*
 
 ### Condition-number trace: condition_number(3).png
 
 ![User-supplied condition-number trace from condition_number(3).png; treatment assignment not confirmed](../figures/cost_fixed_start_condition_number_3.png)
 
-*Figure 4. One condition-number trace is available. A paired cost-off/cost-on singularity comparison cannot be calculated from it.*
+*Figure 5. One condition-number trace is available. A paired cost-off/cost-on singularity comparison cannot be calculated from it.*
 
-The additional upload `joint_margin(8).png` is byte-for-byte identical to `joint_margin(6).png` and is represented by Figure 2. It is not independent repeat-trial evidence.
+The additional upload `joint_margin(8).png` is byte-for-byte identical to `joint_margin(6).png` and is represented by Figure 3. It is not independent repeat-trial evidence.
 
 | Original upload | Archived figure | Evidence note |
 | --- | --- | --- |
-| `joint_margin(6).png` | Figure 2 | Distinct joint-margin trace |
-| `joint_margin(7).png` | Figure 3 | Second distinct joint-margin trace |
-| `condition_number(3).png` | Figure 4 | Only supplied condition-number trace |
-| `joint_margin(8).png` | Figure 2 | Exact duplicate of `joint_margin(6).png` |
+| `joint_margin(6).png` | Figure 3 | Distinct joint-margin trace |
+| `joint_margin(7).png` | Figure 4 | Second distinct joint-margin trace |
+| `condition_number(3).png` | Figure 5 | Only supplied condition-number trace |
+| `joint_margin(8).png` | Figure 3 | Exact duplicate of `joint_margin(6).png` |
 
 ## 4. Results supported by the plots
 
@@ -80,11 +101,11 @@ All numbers below are approximate visual readings, not CSV-derived statistics.
 
 | Observation | Evidence | Interpretation |
 | --- | --- | --- |
-| Minimum joint margin is about **0.23 rad** in both distinct margin traces | Figures 2–3 | No clear visible improvement of the minimum |
-| Initial displayed margin is about **0.72 rad**, above the later minimum | Figures 2–3 | The first displayed sample is not the minimum-margin bottleneck |
-| Margin profiles have similar shapes but different timing | Figures 2–3 | Compare corresponding process samples, not elapsed time alone |
-| Condition number spans roughly **4.51–5.37** in the supplied trace | Figure 4 | Describes this trace only; no paired improvement is established |
-| The highest displayed condition number occurs later, not at the beginning | Figure 4 | A fixed first displayed configuration does not explain that maximum by itself |
+| Minimum joint margin is about **0.23 rad** in both distinct margin traces | Figures 3–4 | No clear visible improvement of the minimum |
+| Initial displayed margin is about **0.72 rad**, above the later minimum | Figures 3–4 | The first displayed sample is not the minimum-margin bottleneck |
+| Margin profiles have similar shapes but different timing | Figures 3–4 | Compare corresponding process samples, not elapsed time alone |
+| Condition number spans roughly **4.51–5.37** in the supplied trace | Figure 5 | Describes this trace only; no paired improvement is established |
+| The highest displayed condition number occurs later, not at the beginning | Figure 5 | A fixed first displayed configuration does not explain that maximum by itself |
 
 Exact changes in minimum margin, worst condition number, minimum singular value, and speed error remain **N/A** until the corresponding source data and run labels are recorded. The plots do not verify a 10 mm/s working-pass speed.
 
@@ -137,7 +158,7 @@ S\leq\sigma_{\min}(\widetilde J(q_0)),
 K\geq\kappa(\widetilde J(q_0)).
 $$
 
-These bounds block further improvement when the first process point is the limiting sample. They do **not** imply that every unchanged singularity metric is caused by the start. Figure 4's later peak makes identifying the actual worst process sample essential.
+These bounds block further improvement when the first process point is the limiting sample. They do **not** imply that every unchanged singularity metric is caused by the start. Figure 5's later peak makes identifying the actual worst process sample essential.
 
 Improving joint margin also does not automatically improve singularity: distance from joint limits and Jacobian conditioning describe different properties.
 
