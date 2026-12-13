@@ -4,9 +4,9 @@
 **Context:** Franka FR3 / ROS 2 / MoveIt 2; supplied plots use elapsed simulation time.  
 **Evidence:** user-provided plots and a user-reported fixed first process configuration. No new experiment was executed for this record.
 
-**Finding:** the supplied joint-margin traces show no clear visible increase in the minimum margin. Adding a cost term does not guarantee better minimum joint margin or singularity metrics. A fixed first process **joint configuration** can prevent the whole-path worst metric from improving **when that configuration is the bottleneck**.
+> **Key finding — fixed-start limitation:** Enabling the joint-margin and singularity cost functions cannot change the joint margin or Jacobian conditioning of the first process configuration because its joint values are fixed. If this configuration determines the worst-case metric of the trajectory, increasing either cost weight cannot improve that metric, even if subsequent configurations improve. In this experiment, the supplied joint-margin plots show no clear improvement; a paired singularity comparison has not yet been established.
 
-on.
+**Engineering implication:** Optimize or select the first process IK configuration before generating the remaining Cartesian trajectory. Keep the actual robot start state fixed for a fair comparison, but allow alternative feasible joint configurations for the same first process TCP pose.
 
 ## 1. Comparison being recorded
 
@@ -148,7 +148,7 @@ A cost must participate in candidate selection or configuration updates to chang
 4. **Isolate the additional cost:** use the same feasible candidate pool or paired seeds where practical. For the earlier multi-start study, compare maximum-margin selection with maximum-margin selection plus the stated singularity term.
 5. **Verify the final result:** evaluate final retimed trajectories and feedback separately, using the same process window, Jacobian convention, and sampling. Report margin, singularity, pose error, clearance, and working-pass speed together.
 
-**Conclusion:** these plots show no clear visible joint-margin gain from the reported cost comparison. A locked first process configuration can explain a stalled whole-path minimum when it is the bottleneck. The singularity claim needs paired data and the identity of the worst sample; a fixed Cartesian start pose alone is insufficient evidence.
+**Conclusion:** The fixed first process joint configuration is not a decision variable, so neither the joint-margin cost nor the singularity cost can improve its kinematic properties. When that point is the bottleneck, it fixes the best achievable worst-case joint margin or singularity metric for the trajectory. Increasing cost weights alone cannot remove this limitation. The next step is multi-start IK selection and cost-aware trajectory optimization, while preserving the required TCP pose and validating the approach. The supplied plots show no clear joint-margin gain; paired singularity data and process-sample identification are still required to establish whether the fixed start explains the observed whole-path results.
 
 ## Related records
 
