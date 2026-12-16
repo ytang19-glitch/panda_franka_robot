@@ -51,9 +51,20 @@ For FR3, this means checking all seven revolute joints and identifying the limit
 
 **Multi-start inverse kinematics (IK)** solves the same first process pose from different joint seeds, then compares the complete paths they generate. The aim is a larger minimum joint-limit margin for the same TCP path, orientation and nominal **10 mm/s** working-pass speed on FR3 in Gazebo.
 
+### Robot configurations: single-start vs. multi-start
+
+![Single-start examines one FR3 configuration while multi-start examines two different configurations at the same TCP pose](figures/single_vs_multi_ik.svg)
+
+*Figure 1a. Illustrative comparison using FR3 joint-center projections computed from the repository [simulation URDF](../../../config/fr3_sim/fr3_gazebo.urdf) and the two joint vectors in the [fixed-start example](../Experiment_Log/Cost_Function_On_Off_Fixed_Start_2026-12-10.md). The two configurations reach the same TCP position and orientation to numerical precision. The margin shown is for the **first process configuration only**, not a full-trajectory result. Collision, approach feasibility and complete paths have not been evaluated for this illustration.*
+
+- **Single-start IK:** one seed is used to solve the target pose; if it produces configuration A, the planner continues from A.
+- **Multi-start IK:** several seeds are tried for the same pose. Distinct solutions such as A and B are used to generate candidate paths. B has the larger first-pose joint margin in this example, but the final selection depends on full-path feasibility and the minimum margin along each path.
+
+### Whole-path search principle
+
 ![Multiple first-pose IK solutions generate full paths; each is validated before whole-path margin selection](figures/candidate_selection.svg)
 
-*Figure 1. AI-authored method schematic. The joint-space projection and margin profiles are illustrative, not measured FR3 trajectories. The local selector still needs its implementation revision recorded.*
+*Figure 1b. AI-authored method schematic. The joint-space projection and margin profiles are illustrative, not measured FR3 trajectories. The local selector still needs its implementation revision recorded.*
 
 ## Controlled A/B setup
 
@@ -80,14 +91,21 @@ Keep the model, TCP, scene, Cartesian samples, validation tolerances, controller
 
 For bounded joint $j$ at sample $k$, let $q_{k,j}$ and $q_j^{\min},q_j^{\max}$ be its angle and model limits in radians. For candidate path $Q_i=(q_0,\ldots,q_{N-1})$:
 
-$$
-d_{k,j}=\min(q_{k,j}-q_j^{\min},q_j^{\max}-q_{k,j}),\qquad
-M(Q_i)=\min_{k,j}d_{k,j},
-$$
+```math
+d_{k,j}=\min\left(q_{k,j}-q_j^{\min},\;q_j^{\max}-q_{k,j}\right).
+```
 
-$$
-Q^*=\operatorname*{arg\,max}_{Q_i\in\mathcal F}M(Q_i).
-$$
+```math
+M(Q_i)=\min_{k,j}d_{k,j}.
+```
+
+Choose a feasible trajectory whose whole-path minimum margin is maximal:
+
+```math
+Q^* \in \mathcal{F}, \qquad M(Q^*)=\max_{Q_i\in\mathcal{F}}M(Q_i).
+```
+
+This is the arg-max selection rule: select any feasible candidate attaining the largest whole-path minimum margin.
 
 $N$ is the sample count and $\mathcal F$ is the finite set of candidates passing approach, pose, bounds, collision, continuity and retiming checks. $M$ is the **whole-path minimum** in radians, including the first process point; the optimum is only over the searched feasible candidates.
 
