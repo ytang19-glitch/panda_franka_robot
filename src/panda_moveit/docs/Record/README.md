@@ -1,22 +1,58 @@
-# Experiment Records
+# FR3 Robotic Surfacing — Experiment Records
 
-These records compare **trajectory timing, joint-limit margin and singularity conditioning** for Panda/FR3 motion. Each report connects a controlled change to its planned diagnostics and execution evidence.
+**A progressive experimental study of Cartesian trajectory timing, whole-path joint margin and singularity conditioning.** The records document Panda/FR3 motion planning and Gazebo experiments, with industrial surfacing as the motivating application.
 
-| Record | Question | Evidence currently available |
+[Experiment overview](#experiment-overview) · [Experiment log](#experiment-log) · [Workflow](#from-reference-to-evidence) · [Evaluation protocol](#controlled-comparisons) · [Implementation and theory](#implementation-and-theory)
+
+> **Scope:** This index summarizes recorded comparisons, not hardware validation. Several archived plots still need their source CSVs, run IDs and effective local configurations. Planned and measured results are kept distinct.
+
+## Experiment overview
+
+The three comparisons form a sequence: first establish the process timing, then select the robot posture, then investigate the effect of singularity-aware ranking.
+
+| 01 — Process speed | 02 — Joint-limit margin | 03 — Singularity conditioning |
+| :---: | :---: | :---: |
+| [![TCP-speed timing schematic](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/figures/retiming_principle.svg)](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/README.md) | [![Multi-start IK candidate selection schematic](Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/figures/candidate_selection.svg)](Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md) | [![Jacobian conditioning schematic](Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/figures/jacobian_conditioning.svg)](Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md) |
+| **[TOTG vs. TCP-speed retiming](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/README.md)** | **[Single-start vs. multi-start IK](Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md)** | **[Singularity-aware selection](Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md)** |
+| Target: 10 mm/s working-pass speed | Target: maximize whole-path minimum joint margin | Target: improve conditioning while maintaining task constraints |
+
+*The figures above are illustrative schematics, not recorded experimental results.*
+
+### Study matrix
+
+| Study | Controlled change | Main metrics | Evidence currently available / missing |
+| --- | --- | --- | --- |
+| **01 · Timing** | TOTG → TCP-speed retiming | TCP speed error, time in band, path duration | Linear, arc and raster plots; arc/raster retiming image identity unresolved |
+| **02 · IK selection** | Single-start → multi-start IK with maximum minimum margin | Whole-path minimum joint margin, limiting joint and waypoint | Archived margin plots; paired CSVs missing |
+| **03 · Singularity** | Multi-start: margin-only (B) vs. margin + singularity (E), with single-start A as context | Minimum singular value, maximum condition number, joint acceleration | A/B/E plots; local active ranking configuration and paired data missing |
+
+### Comparison 01 — Path cases
+
+| [Linear](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/Linear_test.md) | [Arc](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/Arc_test.md) | [Raster](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/raster_test.md) |
+| :---: | :---: | :---: |
+| ![Illustrative straight pass](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/figures/linear_trajectory.svg) | ![Illustrative curved pass](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/figures/arc_trajectory.svg) | ![Illustrative raster rows and connectors](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/figures/raster_trajectory.svg) |
+| Straight working pass | Curved working pass | Working rows and connectors |
+
+*Path geometry is illustrative; measured plots and provenance notes are in the linked case reports.*
+
+## Experiment log
+
+Exploratory tests and engineering diagnoses are kept here, separate from the main controlled comparisons.
+
+| Record | Engineering question | Evidence status |
 | --- | --- | --- |
-| [Initial baseline](First_try_baseline.md) | What did the early speed recordings show? | Two archived plots; run metadata missing |
-| [1 · TOTG vs. TCP-speed retiming](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/README.md) | Does process-speed timing improve working-pass speed? | Linear, arc and raster plots; arc/raster retiming identity unresolved |
-| [2 · Single-start vs. multi-start IK](Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md) | Does whole-path selection increase minimum joint margin? | Two archived margin plots; paired CSVs missing |
-| [3 · Singularity-aware selection](Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md) | What changes when singularity cost is added to multi-start selection? | A/B/E condition-number plots; local ranking configuration missing |
-| [2026-12-10 · Cost on/off](Experiment%20log/Cost_Function_On_Off_Fixed_Start_2026-12-10.md) | Why can worst-case metrics remain unchanged? | Similar visible minimum margins; plot assignments and paired singularity data unconfirmed |
+| [Early baseline](Experiment%20log/First_try_baseline.md) | What did the early speed recordings show? | Two archived plots; run metadata missing |
+| [2026-12-10 · Fixed-start cost ON/OFF](Experiment%20log/Cost_Function_On_Off_Fixed_Start_2026-12-10.md) | Why can worst-case metrics remain unchanged? | Similar visible minimum margins; plot assignments and paired singularity data unconfirmed |
 
 ## From reference to evidence
 
 ![Reference poses feed planning and retiming; planned scoring and execution feedback produce separate evidence](figures/experiment_pipeline.svg)
 
-*Figure 1. AI-authored vector schematic of the recording workflow. The measured-data branch requires a separate logger; the tracker's cost CSV contains planned summary metrics.*
+*Recording workflow schematic. The measured-data branch requires a separate logger; the tracker's cost CSV contains planned summary metrics.*
 
-The checked-in [tracker](../../src/reference_tracker.cpp) logs `SCORING ONLY`: its cost weights evaluate an already generated path. Local multi-start selection and TCP-speed commands described in the reports need their own code revision and effective configuration.
+**Implementation note:** The checked-in [tracker](../../src/reference_tracker.cpp) logs `SCORING ONLY`: its cost weights evaluate an already generated path. Local multi-start selection and TCP-speed commands described in the reports need their own code revision and effective configuration.
+
+---
 
 ## Controlled comparisons
 
@@ -54,6 +90,16 @@ For these comparisons, $v_{\mathrm{ref}}=0.010$ m/s and the evaluation band is $
 
 Start the measurement logger before execution and use the same unused run ID across related files. Mark unavailable evidence `N/A`; do not infer numerical improvement from screenshots alone. Existing attachment URLs are preserved for traceability; new illustrations use relative links and are labeled separately from experiment plots.
 
-**Implementation and theory:** [Tracking launch](../../launch/reference_tracking.launch.py) · [Retiming](../../src/trajectory/time_parameterization.cpp) · [Timing protocol](../Experiment/Trajectory%20Time%20Parameterization_two%20method.md) · [Multi-IK theory](../Relevant%20theory/multi_ik_joint_margin/README.md) · [Singularity metrics](../Relevant%20theory/Singularity/README.md).
+## Implementation and theory
 
-**Illustration source:** [generate_figures.py](examples/generate_figures.py). Run `python3 examples/generate_figures.py` from this folder to regenerate the four new SVGs using only the Python standard library.
+| Topic | Link |
+| --- | --- |
+| Tracking and launch | [Reference tracker](../../src/reference_tracker.cpp) · [Tracking launch](../../launch/reference_tracking.launch.py) |
+| Trajectory timing | [Retiming implementation](../../src/trajectory/time_parameterization.cpp) · [Timing protocol](../Experiment/Trajectory%20Time%20Parameterization_two%20method.md) |
+| Joint margin | [Multi-IK theory](../Relevant%20theory/multi_ik_joint_margin/README.md) |
+| Singularity | [Singularity metrics](../Relevant%20theory/Singularity/README.md) |
+| Illustrations | [generate_figures.py](Examples/generate_figures.py) |
+
+To regenerate the shared schematics, run `python3 Examples/generate_figures.py` from this folder.
+
+Existing folder names and attachment URLs are retained to preserve links and experiment traceability.
