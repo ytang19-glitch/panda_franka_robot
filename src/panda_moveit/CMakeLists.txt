@@ -46,6 +46,8 @@ add_executable(reference_tracker
   src/cost_functions/smoothness_cost.cpp
   src/optimization/weighted_ik.cpp
   src/optimization/trajectory_optimizer.cpp
+  src/optimization/joint_margin_optimizer.cpp
+  src/optimization/joint_margin_ik.cpp
   src/trajectory/trajectory_validator.cpp
   src/trajectory/time_parameterization.cpp)
 target_compile_features(reference_tracker PUBLIC cxx_std_17)
@@ -100,6 +102,17 @@ if(BUILD_TESTING)
   install(TARGETS test_surfacing_cost DESTINATION lib/${PROJECT_NAME})
 endif()
 
+if(BUILD_TESTING)
+  add_executable(test_joint_margin_optimizer test/unit/test_joint_margin_optimizer.cpp
+    src/optimization/joint_margin_optimizer.cpp src/optimization/trajectory_optimizer.cpp
+    src/cost_functions/joint_limit_cost.cpp src/cost_functions/joint_cost.cpp)
+  target_compile_features(test_joint_margin_optimizer PUBLIC cxx_std_17)
+  target_include_directories(test_joint_margin_optimizer PRIVATE include)
+  target_link_libraries(test_joint_margin_optimizer Eigen3::Eigen)
+  add_test(NAME joint_margin_optimizer_unit COMMAND test_joint_margin_optimizer)
+  install(TARGETS test_joint_margin_optimizer DESTINATION lib/${PROJECT_NAME})
+endif()
+
 # FR3 simulation-only experiment reset
 find_package(sensor_msgs REQUIRED)
 
@@ -124,3 +137,4 @@ install(TARGETS return_home
 )
 
 ament_package()
+

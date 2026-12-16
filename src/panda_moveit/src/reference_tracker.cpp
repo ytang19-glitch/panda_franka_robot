@@ -2,6 +2,7 @@
 #include "panda_moveit/cost_functions.hpp"
 #include "panda_moveit/application_cost.hpp"
 #include "panda_moveit/collision_distance.hpp"
+#include "panda_moveit/joint_margin_ik.hpp"
 #include <moveit_msgs/srv/get_planning_scene.hpp>
 #include <moveit_msgs/msg/planning_scene_components.hpp>
 #include <moveit_msgs/msg/move_it_error_codes.hpp>
@@ -267,6 +268,47 @@ int main(int argc, char ** argv)
     } else {
       move_group.setStartState(*current_state);
     }
+    const auto model=move_group.getRobotModel();
+    auto client=node->create_client<moveit_msgs::srv::GetPlanningScene>("/get_planning_scene");
+    if(!client->wait_for_service(std::chrono::seconds(10))) throw std::runtime_error("No /get_planning_scene service");
+    auto request=std::make_shared<moveit_msgs::srv::GetPlanningScene::Request>();
+    using C=moveit_msgs::msg::PlanningSceneComponents;
+    request->components.components=C::SCENE_SETTINGS|C::ROBOT_STATE|C::ROBOT_STATE_ATTACHED_OBJECTS|
+      C::WORLD_OBJECT_NAMES|C::WORLD_OBJECT_GEOMETRY|C::OCTOMAP|C::TRANSFORMS|C::ALLOWED_COLLISION_MATRIX|C::LINK_PADDING_AND_SCALING;
+    auto future=client->async_send_request(request);
+    if(future.wait_for(std::chrono::seconds(10))!=std::future_status::ready)
+      throw std::runtime_error("Planning scene request timed out");
+    planning_scene::PlanningScene scene(model);
+    const auto snapshot=future.get()->scene;
+    if(snapshot.is_diff) throw std::runtime_error("Expected a full planning scene");
+    scene.setPlanningSceneMsg(snapshot);
+    const bool optimize_joint_margin = param<bool>(node, "optimize_joint_margin", false);
+    panda_moveit::JointMarginIKOptions margin_options;
+    margin_options.objective.desired_margin = param<double>(node, "desired_joint_margin", 0.20);
+    margin_options.objective.minimum_margin = param<double>(node, "tcp_minimum_joint_margin_rad", 0.0);
+    if (!std::isfinite(margin_options.objective.minimum_margin) ||
+        margin_options.objective.minimum_margin < 0.0)
+      throw std::runtime_error("Invalid minimum joint-margin floor");
+    margin_options.objective.margin_weight = param<double>(node, "joint_limit_cost_weight", 0.0);
+    margin_options.objective.movement_weight = param<double>(node, "joint_cost_weight", 1.0);
+    margin_options.objective.joint_step_scale = param<double>(node, "joint_step_scale", 0.10);
+    margin_options.objective.max_joint_step = param<double>(node, "joint_margin_max_joint_step_rad", 0.15);
+    const auto margin_attempts = param<int64_t>(node, "joint_margin_ik_attempts", 24);
+    const auto margin_candidates = param<int64_t>(node, "joint_margin_max_candidates", 8);
+    const auto margin_seed = param<int64_t>(node, "joint_margin_random_seed", 42);
+    if (margin_attempts < 1 || margin_attempts > 100 || margin_candidates < 2 ||
+        margin_candidates > 16 || margin_seed < 0 || margin_seed > 4294967295LL)
+      throw std::runtime_error("Invalid joint-margin IK sampling parameters");
+    margin_options.attempts = static_cast<std::size_t>(margin_attempts);
+    margin_options.max_candidates = static_cast<std::size_t>(margin_candidates);
+    margin_options.seed = static_cast<std::uint32_t>(margin_seed);
+    margin_options.ik_timeout_s = param<double>(node, "joint_margin_ik_timeout_s", 0.01);
+    margin_options.seed_span_rad = param<double>(node, "joint_margin_seed_span_rad", 0.30);
+    margin_options.budget_s = param<double>(node, "joint_margin_time_budget_s", 15.0);
+    const auto margin_joint_weights = param<std::vector<double>>(
+      node, "joint_weights", {1, 1, 10, 10, 1, 1, 1});
+    const Eigen::VectorXd margin_weights = Eigen::Map<const Eigen::VectorXd>(
+      margin_joint_weights.data(), margin_joint_weights.size());
     const auto planProcess = [&](const moveit::core::RobotState& cartesian_start) {
     move_group.setStartState(cartesian_start);
     RCLCPP_INFO(node->get_logger(), "========== Cartesian Planning Diagnostics ==========");
@@ -304,10 +346,26 @@ int main(int argc, char ** argv)
     }
     robot_trajectory::RobotTrajectory timed(move_group.getRobotModel(), group);
     timed.setRobotTrajectoryMsg(cartesian_start, cartesian_trajectory);
+    if (optimize_joint_margin) {
+      const auto improvement = panda_moveit::improveJointMarginIK(
+        timed, scene, tcp_link, margin_weights, margin_options);
+      RCLCPP_INFO(node->get_logger(),
+        "JOINT-MARGIN IK ACTIVE: changed=%s; objective %.8f -> %.8f; "
+        "margin penalty %.8f -> %.8f; min %.6f -> %.6f rad; mean %.6f -> %.6f rad; %s",
+        improvement.changed ? "true" : "false", improvement.cost_before, improvement.cost_after,
+        improvement.penalty_before, improvement.penalty_after,
+        improvement.minimum_before, improvement.minimum_after,
+        improvement.mean_before, improvement.mean_after, improvement.reason.c_str());
+    }
     // Retiming can alter the sampled path; execution requires subsequent preflight checks.
     panda_moveit::timeParameterize(timed, velocity_scaling, acceleration_scaling);
     timed.getRobotTrajectoryMsg(cartesian_trajectory);
     validateTiming(cartesian_trajectory, "Cartesian trajectory");
+    if (optimize_joint_margin || margin_options.objective.minimum_margin > 0.0) {
+      // Validate the retimed controller interpolation, not just the IK knots.
+      panda_moveit::validateExecutionSamples(scene, cartesian_trajectory, group, tcp_link,
+        path.header.frame_id, waypoints, 0.001, 0.005, margin_options.objective.minimum_margin);
+    }
     RCLCPP_INFO(
       node->get_logger(),
       "Cartesian trajectory timing validation passed");
@@ -329,20 +387,6 @@ int main(int argc, char ** argv)
       planned_process_start.update();
     }
     auto cartesian_trajectory = planProcess(planned_process_start);
-    const auto model=move_group.getRobotModel();
-    auto client=node->create_client<moveit_msgs::srv::GetPlanningScene>("/get_planning_scene");
-    if(!client->wait_for_service(std::chrono::seconds(10))) throw std::runtime_error("No /get_planning_scene service");
-    auto request=std::make_shared<moveit_msgs::srv::GetPlanningScene::Request>();
-    using C=moveit_msgs::msg::PlanningSceneComponents;
-    request->components.components=C::SCENE_SETTINGS|C::ROBOT_STATE|C::ROBOT_STATE_ATTACHED_OBJECTS|
-      C::WORLD_OBJECT_NAMES|C::WORLD_OBJECT_GEOMETRY|C::OCTOMAP|C::TRANSFORMS|C::ALLOWED_COLLISION_MATRIX|C::LINK_PADDING_AND_SCALING;
-    auto future=client->async_send_request(request);
-    if(future.wait_for(std::chrono::seconds(10))!=std::future_status::ready)
-      throw std::runtime_error("Planning scene request timed out");
-    planning_scene::PlanningScene scene(model);
-    const auto snapshot=future.get()->scene;
-    if(snapshot.is_diff) throw std::runtime_error("Expected a full planning scene");
-    scene.setPlanningSceneMsg(snapshot);
     const auto scoreProcess = [&](const moveit_msgs::msg::RobotTrajectory& cartesian_trajectory, bool write_csv, int64_t traversal = 1) {
     // Evaluate the retimed process segment only, using a frozen scene snapshot.
     // This is a diagnostic, NOT a modification to MoveIt's optimization objective.
@@ -469,7 +513,8 @@ int main(int argc, char ** argv)
       panda_moveit::smoothnessCost(path_matrix)/(std::max(1.0,n-2)*step_scale*step_scale),
       joint_limit/n,orientation/n,wrist/n};
     const double total=panda_moveit::combinedCost(terms,coefficients);
-    RCLCPP_INFO(node->get_logger(),"Application %s (SCORING ONLY)",application.c_str());
+    RCLCPP_INFO(node->get_logger(),"Application %s (diagnostic scoring; joint-margin IK %s)",
+      application.c_str(), optimize_joint_margin ? "enabled" : "disabled");
     RCLCPP_INFO(node->get_logger(),"Normalized terms: joint=%.8f singularity=%.8f clearance=%.8f smoothness=%.8f",terms[0],terms[1],terms[2],terms[3]);
     RCLCPP_INFO(node->get_logger(),"Weights: %.3f %.3f %.3f %.3f; total=%.8f; min_world_clearance=%.6g m; invalid_samples=%zu",coefficients[0],coefficients[1],coefficients[2],coefficients[3],total,min_distance,invalid_samples);
     RCLCPP_INFO(node->get_logger(),"Surfacing terms: joint_margin=%.8f orientation=%.8f wrist=%.8f",terms[4],terms[5],terms[6]);
@@ -563,7 +608,8 @@ int main(int argc, char ** argv)
         const auto& segment = display_msg.trajectory[i];
         const bool process = i+1 == display_msg.trajectory.size();
         panda_moveit::validateExecutionSamples(scene, segment, group, tcp_link,
-          path.header.frame_id, process ? waypoints : no_reference, position_tol, orientation_tol);
+          path.header.frame_id, process ? waypoints : no_reference, position_tol, orientation_tol,
+          process ? margin_options.objective.minimum_margin : 0.0);
       };
       refreshScene();
       for (size_t i=0;i<display_msg.trajectory.size();++i) validateSegment(i);
@@ -723,3 +769,4 @@ int main(int argc, char ** argv)
   rclcpp::shutdown();
   return result;
 }
+
