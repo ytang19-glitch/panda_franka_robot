@@ -2,6 +2,57 @@
 
 [Record index](../README.md) · [Singularity comparison](../03_Singularity_Avoidance/README.md)
 
+## What is joint margin?
+
+**Joint margin is the remaining angular distance from a robot joint's current position to its nearest joint-position limit.** It measures how much room the joint has before reaching either end of its allowed range.
+
+### Intuition: one revolute joint
+
+Suppose a hypothetical joint can rotate between −90° and +90°. These numbers are illustrative, not the FR3's actual joint limits.
+
+```text
+Lower limit                    Upper limit
+  -90°            0°                +90°
+    |-------------●-------------------|   A: 90° margin
+    |-------------------------------●-|   B: 10° margin
+                                    80°
+```
+
+| Joint angle | Distance to lower limit | Distance to upper limit | Joint margin |
+| ---: | ---: | ---: | ---: |
+| 0° | 90° | 90° | **90° (1.571 rad)** |
+| 80° | 170° | 10° | **10° (0.175 rad)** |
+| 90° | 180° | 0° | **0° — at the limit** |
+
+A large margin means more available joint-position range in both directions. A small margin means that even a modest motion toward the closest limit may exhaust that range.
+
+### Mathematical definition
+
+For bounded joint $j$, with current angle $q_j$ and lower and upper limits $q_j^{\min},q_j^{\max}$:
+
+$
+d_j(q_j)=\min\left(q_j-q_j^{\min},\;q_j^{\max}-q_j\right).
+$
+
+All quantities are expressed in radians in the experiments. A positive margin denotes a joint inside its configured position limits; zero means it is at a limit; a negative margin indicates a violation.
+
+For a robot configuration $q$ with bounded joints, the **minimum joint margin** is
+
+$
+m(q)=\min_j d_j(q_j).
+$
+
+For FR3, this means checking all seven revolute joints and identifying the limiting joint. For a sampled trajectory, the minimum is taken across **both joints and waypoints**, not averaged. One near-limit joint at one waypoint can determine the whole-path margin.
+
+### Why it matters for robotic surfacing
+
+- More remaining joint-position range can help accommodate subsequent path motion and small approved process adjustments.
+- Different IK solutions can reach the same TCP pose with different joint margins; the arm posture, rather than the TCP target, changes.
+- Maximizing the minimum margin targets the trajectory's most restrictive joint-position bottleneck.
+- Joint margin is **not** collision clearance, distance from a kinematic singularity, or a guarantee of dynamic feasibility. These must be checked separately.
+
+## From joint margin to multi-start IK
+
 **Multi-start inverse kinematics (IK)** solves the same first process pose from different joint seeds, then compares the complete paths they generate. The aim is a larger minimum joint-limit margin for the same TCP path, orientation and nominal **10 mm/s** working-pass speed on FR3 in Gazebo.
 
 ![Multiple first-pose IK solutions generate full paths; each is validated before whole-path margin selection](figures/candidate_selection.svg)
