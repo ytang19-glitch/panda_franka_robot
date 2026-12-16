@@ -1,6 +1,6 @@
 # Arc test · TOTG vs. TCP-speed retiming
 
-[Overview](README.md) · [Linear](Linear_test.md) · [Raster](raster_test.md)
+[Overview](README.md) · [Linear](Linear_test.md) · [Raster](Raster_test.md)
 
 A curved Cartesian working pass tests TCP-speed tracking while the path direction changes continuously.
 

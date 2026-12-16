@@ -1,6 +1,6 @@
 """Regenerate four illustrative SVGs; standard library only, no experiment data.
 
-Run from any directory: python3 path/to/Record/examples/generate_figures.py
+Run from any directory: python3 path/to/Record/Examples/generate_figures.py
 All geometric paths and profiles below are illustrative. The ellipse examples
 are analytic images of the unit disk under normalized diagonal linear maps.
 """
@@ -8,9 +8,9 @@ from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FIRST = 'Frist comparision_TOTG and TCP speed retiming'
-SECOND = 'Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin'
-THIRD = 'Third Multi-start IK + Singularity-aware Trajectory Selection'
+FIRST = '01_TCP_Speed_Retiming'
+SECOND = '02_Multi_Start_IK'
+THIRD = '03_Singularity_Avoidance'
 INK, MUTED = '#142d40', '#526776'
 BLUE, TEAL, ORANGE = '#2364a0', '#087f8c', '#c56a19'
 

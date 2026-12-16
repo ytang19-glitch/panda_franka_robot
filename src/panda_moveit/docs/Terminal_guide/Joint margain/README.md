@@ -428,8 +428,8 @@ source install/setup.bash
 
 - [Reference tracker](../../../src/reference_tracker.cpp) and [launch interface](../../../launch/reference_tracking.launch.py)
 - [Surfacing weights](../../../config/applications/surfacing.yaml), [default thresholds](../../../config/cost_weights.yaml), [joint-limit penalty](../../../src/cost_functions/joint_limit_cost.cpp)
-- [Single-start vs multi-start study](../../Record/Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md)
-- [Singularity-aware study](../../Record/Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md)
-- [Cost on/off and fixed-start diagnosis](../../Record/Experiment%20log/Cost_Function_On_Off_Fixed_Start_2026-12-10.md)
+- [Single-start vs multi-start study](../../Record/02_Multi_Start_IK/README.md)
+- [Singularity-aware study](../../Record/03_Singularity_Avoidance/README.md)
+- [Cost on/off and fixed-start diagnosis](../../Record/Experiment_Log/Cost_Function_On_Off_Fixed_Start_2026-12-10.md)
 
 Checked-in interfaces and scoring definitions were inspected at the snapshot in Section 1. C/D/E selection and candidate-pool replay are specified experiment requirements, not verified installed modes. The local manager, multi-start planner, evaluation and plotting interfaces require the installed-workspace preflight. These commands have not been rerun in Gazebo as part of this documentation update; raster timing feasibility and measured improvement remain to be established.

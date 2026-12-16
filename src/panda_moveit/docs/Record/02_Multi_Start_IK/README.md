@@ -1,6 +1,6 @@
 # Comparison 2 · Single-start vs. multi-start IK for joint margin
 
-[Record index](../README.md) · [Singularity comparison](../Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md)
+[Record index](../README.md) · [Singularity comparison](../03_Singularity_Avoidance/README.md)
 
 **Multi-start inverse kinematics (IK)** solves the same first process pose from different joint seeds, then compares the complete paths they generate. The aim is a larger minimum joint-limit margin for the same TCP path, orientation and nominal **10 mm/s** working-pass speed on FR3 in Gazebo.
 

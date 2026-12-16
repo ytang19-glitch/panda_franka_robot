@@ -12,8 +12,8 @@ The three comparisons form a sequence: first establish the process timing, then 
 
 | 01 — Process speed | 02 — Joint-limit margin | 03 — Singularity conditioning |
 | :---: | :---: | :---: |
-| [![TCP-speed timing schematic](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/figures/retiming_principle.svg)](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/README.md) | [![Multi-start IK candidate selection schematic](Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/figures/candidate_selection.svg)](Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md) | [![Jacobian conditioning schematic](Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/figures/jacobian_conditioning.svg)](Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md) |
-| **[TOTG vs. TCP-speed retiming](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/README.md)** | **[Single-start vs. multi-start IK](Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md)** | **[Singularity-aware selection](Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md)** |
+| [![TCP-speed timing schematic](01_TCP_Speed_Retiming/figures/retiming_principle.svg)](01_TCP_Speed_Retiming/README.md) | [![Multi-start IK candidate selection schematic](02_Multi_Start_IK/figures/candidate_selection.svg)](02_Multi_Start_IK/README.md) | [![Jacobian conditioning schematic](03_Singularity_Avoidance/figures/jacobian_conditioning.svg)](03_Singularity_Avoidance/README.md) |
+| **[TOTG vs. TCP-speed retiming](01_TCP_Speed_Retiming/README.md)** | **[Single-start vs. multi-start IK](02_Multi_Start_IK/README.md)** | **[Singularity-aware selection](03_Singularity_Avoidance/README.md)** |
 | Target: 10 mm/s working-pass speed | Target: maximize whole-path minimum joint margin | Target: improve conditioning while maintaining task constraints |
 
 *The figures above are illustrative schematics, not recorded experimental results.*
@@ -28,9 +28,9 @@ The three comparisons form a sequence: first establish the process timing, then 
 
 ### Comparison 01 — Path cases
 
-| [Linear](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/Linear_test.md) | [Arc](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/Arc_test.md) | [Raster](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/raster_test.md) |
+| [Linear](01_TCP_Speed_Retiming/Linear_test.md) | [Arc](01_TCP_Speed_Retiming/Arc_test.md) | [Raster](01_TCP_Speed_Retiming/Raster_test.md) |
 | :---: | :---: | :---: |
-| ![Illustrative straight pass](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/figures/linear_trajectory.svg) | ![Illustrative curved pass](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/figures/arc_trajectory.svg) | ![Illustrative raster rows and connectors](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/figures/raster_trajectory.svg) |
+| ![Illustrative straight pass](01_TCP_Speed_Retiming/figures/linear_trajectory.svg) | ![Illustrative curved pass](01_TCP_Speed_Retiming/figures/arc_trajectory.svg) | ![Illustrative raster rows and connectors](01_TCP_Speed_Retiming/figures/raster_trajectory.svg) |
 | Straight working pass | Curved working pass | Working rows and connectors |
 
 *Path geometry is illustrative; measured plots and provenance notes are in the linked case reports.*
@@ -41,8 +41,8 @@ Exploratory tests and engineering diagnoses are kept here, separate from the mai
 
 | Record | Engineering question | Evidence status |
 | --- | --- | --- |
-| [Early baseline](Experiment%20log/First_try_baseline.md) | What did the early speed recordings show? | Two archived plots; run metadata missing |
-| [2026-12-10 · Fixed-start cost ON/OFF](Experiment%20log/Cost_Function_On_Off_Fixed_Start_2026-12-10.md) | Why can worst-case metrics remain unchanged? | Similar visible minimum margins; plot assignments and paired singularity data unconfirmed |
+| [Early baseline](Experiment_Log/First_try_baseline_2026-12-08.m.md) | What did the early speed recordings show? | Two archived plots; run metadata missing |
+| [2026-12-10 · Fixed-start cost ON/OFF](Experiment_Log/Cost_Function_On_Off_Fixed_Start_2026-12-10.md) | Why can worst-case metrics remain unchanged? | Similar visible minimum margins; plot assignments and paired singularity data unconfirmed |
 
 ## From reference to evidence
 
@@ -102,4 +102,4 @@ Start the measurement logger before execution and use the same unused run ID acr
 
 To regenerate the shared schematics, run `python3 Examples/generate_figures.py` from this folder.
 
-Existing folder names and attachment URLs are retained to preserve links and experiment traceability.
+Experiment folders use numbered names for navigation. Original plots and attachment URLs are retained for traceability.

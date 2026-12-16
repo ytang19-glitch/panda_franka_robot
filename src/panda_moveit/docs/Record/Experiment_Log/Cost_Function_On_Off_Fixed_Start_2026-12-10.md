@@ -208,7 +208,7 @@ Record the exact waypoint indices and metric values in the CSV for each treatmen
 ## Related records
 
 - [Fixed-first-point and scoring-only diagnosis](../../Incidents/FR3_JOINT_MARGIN_COST_NO_IMPROVEMENT_2026-12-07.md)
-- [Single-start versus multi-start joint-margin comparison](../Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md)
-- [Multi-start IK and singularity-aware selection](../Third%20Multi-start%20IK%20%2B%20Singularity-aware%20Trajectory%20Selection/README.md)
+- [Single-start versus multi-start joint-margin comparison](../02_Multi_Start_IK/README.md)
+- [Multi-start IK and singularity-aware selection](../03_Singularity_Avoidance/README.md)
 - [ROS 2 C++ application architecture](../../Architecture/README.md)
 

@@ -1,6 +1,6 @@
 # Comparison 3 · Multi-start IK with singularity-aware selection
 
-[Record index](../README.md) · [Joint-margin comparison](../Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md)
+[Record index](../README.md) · [Joint-margin comparison](../02_Multi_Start_IK/README.md)
 
 **Singularity-aware trajectory selection** ranks feasible joint paths using Jacobian quality as well as joint-limit margin. The question is whether adding singularity cost changes conditioning while preserving the TCP path, orientation and nominal **10 mm/s** working speed.
 
@@ -14,7 +14,7 @@
 
 ## Principle and metrics
 
-Use the [candidate-generation and validation workflow](../Second_comparison_Single_IK_vs_Multi_IK_Joint_Margin/README.md#whole-path-objective-and-selection) before ranking paths. Joint-limit margin and singularity conditioning describe different properties; improving one can incidentally change the other.
+Use the [candidate-generation and validation workflow](../02_Multi_Start_IK/README.md#whole-path-objective-and-selection) before ranking paths. Joint-limit margin and singularity conditioning describe different properties; improving one can incidentally change the other.
 
 ![Synthetic two-dimensional velocity ellipses compare weakest-direction capability and condition number at a common scale](figures/jacobian_conditioning.svg)
 

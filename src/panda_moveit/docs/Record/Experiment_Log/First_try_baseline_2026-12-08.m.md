@@ -1,6 +1,6 @@
 # Initial TCP-speed baseline
 
-[Record index](README.md) · [Timing comparison](Frist%20comparision_TOTG%20and%20TCP%20speed%20retiming/README.md)
+[Record index](../README.md) · [Timing comparison](../01_TCP_Speed_Retiming/README.md)
 
 Two early TCP-speed plots are retained as an archive. Their timing method, reference geometry, run IDs, process windows and planned/measured provenance are not recorded, so they cannot yet support a controlled A/B comparison.
 
@@ -14,4 +14,4 @@ Two early TCP-speed plots are retained as an archive. Their timing method, refer
 
 *Figure 2. Second original attachment; source CSV and run metadata are pending.*
 
-Before reusing either plot, identify its command, code revision, target speed and working region, then calculate the [common speed metrics](README.md#common-speed-metrics) from the matching CSV. No numerical conclusion is assigned to these attachments.
+Before reusing either plot, identify its command, code revision, target speed and working region, then calculate the [common speed metrics](../README.md#common-speed-metrics) from the matching CSV. No numerical conclusion is assigned to these attachments.

@@ -7,7 +7,7 @@
 | Linear | Arc | Raster |
 | --- | --- | --- |
 | ![Straight working pass](figures/linear_trajectory.svg) | ![Curved working pass](figures/arc_trajectory.svg) | ![Working rows and connectors](figures/raster_trajectory.svg) |
-| [Linear test](Linear_test.md) | [Arc test](Arc_test.md) | [Raster test](raster_test.md) |
+| [Linear test](Linear_test.md) | [Arc test](Arc_test.md) | [Raster test](Raster_test.md) |
 | Endpoint ramps and straight-pass speed | Changing direction along a curve | Row speed and connector behavior |
 
 *Illustrative geometry with arbitrary dimensions; these SVGs are not measured TCP paths.*
@@ -42,7 +42,7 @@ At the [inspected snapshot](https://github.com/ytang19-glitch/panda_franka_robot
 | --- | --- | --- |
 | [Linear](Linear_test.md) | Later visible peaks near 120 mm/s (A) and 11.7 mm/s (B); B has a broad rise and fall | Paired CSVs and verified process windows |
 | [Arc](Arc_test.md) | B attachment contains a later interval near 10 mm/s | Confirm its run identity; the image is shared with the raster record |
-| [Raster](raster_test.md) | A shows repeated later peaks near 77 mm/s | Identify or replace the shared B attachment with raster-specific evidence |
+| [Raster](Raster_test.md) | A shows repeated later peaks near 77 mm/s | Identify or replace the shared B attachment with raster-specific evidence |
 
 These are approximate visual readings, not calculated working-pass metrics. Use TCP position and execution logs to identify the process phases. Apply the [common evaluation rules](../README.md#common-speed-metrics) within each trajectory case: report speed statistics, time in band, duration, tracking errors and joint-limit feasibility. Record arc dimensions and raster rows/connectors explicitly.
 
