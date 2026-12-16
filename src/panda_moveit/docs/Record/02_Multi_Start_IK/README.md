@@ -10,11 +10,9 @@
 
 Suppose a hypothetical joint can rotate between −90° and +90°. These numbers are illustrative, not the FR3's actual joint limits.
 
-```text
--90°              0°               +90°
-|-----------------●-----------------|  A: 90° margin
-|---------------------------------●-|  B: 10° margin (q = 80°)
-```
+![Robot-arm illustration of a centered revolute joint with 90-degree margin versus a joint near its upper limit with 10-degree margin](figures/joint_margin_robot.svg)
+
+*Illustration: the same hypothetical robot joint at 0° and +80°. The colored arcs indicate angular distance to the nearest position limit; the geometry and limits are illustrative, not the actual FR3.*
 
 | Joint angle | Distance to lower limit | Distance to upper limit | Joint margin |
 | ---: | ---: | ---: | ---: |

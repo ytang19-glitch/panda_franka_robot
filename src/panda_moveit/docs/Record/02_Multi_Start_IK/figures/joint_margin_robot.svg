@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-labelledby="title desc">
+<title id="title">Joint margin at two robot arm configurations</title><desc id="desc">A single pivoting robot arm is centered at zero degrees in panel A, with 90 degrees to either limit. In panel B the arm is rotated positive 80 degrees and has 10 degrees left before the positive 90-degree limit. Both are hypothetical illustrations, not actual robot limits.</desc>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:#1e293b}
+.title{font-size:21px;font-weight:700}
+.heading{font-size:16px;font-weight:700}
+.small{font-size:12px;fill:#475569}
+.axis{font-size:12px;font-weight:600;fill:#475569}
+.limit{fill:#ae2938}
+.metric{font-size:17px;font-weight:700}
+.arcLabel{font-size:13px;font-weight:700}
+</style>
+<rect width="960" height="440" rx="10" fill="#ffffff"/>
+<text x="20" y="30" class="title">Joint margin: angular room before the nearest limit</text>
+<rect x="17" y="51" width="456" height="372" rx="17" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="37" y="82" class="heading">A — Joint centered</text><text x="37" y="101" class="small">q = 0°</text>
+<rect x="487" y="51" width="456" height="372" rx="17" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="507" y="82" class="heading">B — Joint near its upper limit</text><text x="507" y="101" class="small">q = +80°</text>
+<path d="M 245 280 L 100 280" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 5" fill="none"/><path d="M 245 280 L 390 280" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 5" fill="none"/><path d="M 245 280 L 245 135" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 5" fill="none"/>
+<path d="M 100 280 A 145 145 0 0 1 245 135" stroke="#0d9488" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+<path d="M 245 135 A 145 145 0 0 1 390 280" stroke="#0d9488" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+<circle cx="100" cy="280" r="5" fill="#be3340"/><circle cx="390" cy="280" r="5" fill="#be3340"/><text x="245" y="116" text-anchor="middle" class="axis">0° (neutral)</text>
+<text x="90" y="302" text-anchor="middle" class="axis limit">−90°</text>
+<text x="398" y="302" text-anchor="middle" class="axis limit">+90°</text>
+<text x="130" y="166" text-anchor="middle" class="arcLabel" style="fill:#0f766e">90°</text>
+<text x="360" y="166" text-anchor="middle" class="arcLabel" style="fill:#0f766e">90°</text>
+
+<g transform="translate(245 280)">
+  <rect x="-37" y="49" width="74" height="14" rx="4" fill="#34465b"/>
+  <rect x="-27" y="33" width="54" height="17" rx="5" fill="#7890a4" stroke="#34465b" stroke-width="2"/>
+  <path d="M-17 34 L-18 7 Q-20-15 0-16 Q20-15 18 7 L17 34 Z" fill="#a8b8c7" stroke="#34465b" stroke-width="2"/>
+  <path d="M-12 29 L-12 8" stroke="#ecf4f9" stroke-width="3" stroke-linecap="round"/>
+  <g transform="rotate(0)">
+    <path d="M-13-7 L-12-86 Q-12-98 0-98 Q12-98 12-86 L13-7 Z" fill="#d6e4ed" stroke="#34465b" stroke-width="2.5"/>
+    <path d="M-6-13 L-5-82" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="0" cy="-92" r="12" fill="#778ca1" stroke="#34465b" stroke-width="2"/>
+    <circle cx="0" cy="-92" r="5" fill="#cbd5e1"/>
+    <path d="M-6-104 L-6-122 L6-122 L6-104 Z" fill="#7890a4" stroke="#34465b" stroke-width="1.5"/>
+    <rect x="-10" y="-128" width="20" height="8" rx="2" fill="#34465b"/>
+    <path d="M-8-129 L-12-138 L-6-142 M8-129 L12-138 L6-142" fill="none" stroke="#34465b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle r="18" fill="#eaf1f6" stroke="#34465b" stroke-width="3"/>
+  <circle r="10" fill="#0e7490" stroke="#164e63" stroke-width="2"/>
+  <circle r="3" fill="#f0fdfa"/>
+</g>
+<circle cx="245" cy="135" r="5" fill="#0e7490" stroke="#ffffff" stroke-width="1.5"/>
+<path d="M 715 280 L 570 280" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 5" fill="none"/><path d="M 715 280 L 860 280" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 5" fill="none"/><path d="M 715 280 L 715 135" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 5" fill="none"/>
+<path d="M 570 280 A 145 145 0 0 1 860 280" stroke="#94a3b8" stroke-width="3" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>
+<path d="M 715 213 A 67 67 0 0 1 780.98 268.37" stroke="#0e7490" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="765" y="209" class="arcLabel" fill="#0e7490" style="fill:#0e7490">80°</text>
+<path d="M 715 280 L 857.8 254.82" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="3 3" fill="none"/>
+<path d="M 857.8 254.82 A 145 145 0 0 1 860 280" stroke="#d97706" stroke-width="7" stroke-linecap="round" fill="none"/>
+<circle cx="570" cy="280" r="5" fill="#be3340"/><circle cx="860" cy="280" r="5" fill="#be3340"/><text x="715" y="116" text-anchor="middle" class="axis">0° (neutral)</text>
+<text x="560" y="302" text-anchor="middle" class="axis limit">−90°</text>
+<text x="868" y="302" text-anchor="middle" class="axis limit">+90°</text>
+
+<g transform="translate(715 280)">
+  <rect x="-37" y="49" width="74" height="14" rx="4" fill="#34465b"/>
+  <rect x="-27" y="33" width="54" height="17" rx="5" fill="#7890a4" stroke="#34465b" stroke-width="2"/>
+  <path d="M-17 34 L-18 7 Q-20-15 0-16 Q20-15 18 7 L17 34 Z" fill="#a8b8c7" stroke="#34465b" stroke-width="2"/>
+  <path d="M-12 29 L-12 8" stroke="#ecf4f9" stroke-width="3" stroke-linecap="round"/>
+  <g transform="rotate(80)">
+    <path d="M-13-7 L-12-86 Q-12-98 0-98 Q12-98 12-86 L13-7 Z" fill="#d6e4ed" stroke="#34465b" stroke-width="2.5"/>
+    <path d="M-6-13 L-5-82" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="0" cy="-92" r="12" fill="#778ca1" stroke="#34465b" stroke-width="2"/>
+    <circle cx="0" cy="-92" r="5" fill="#cbd5e1"/>
+    <path d="M-6-104 L-6-122 L6-122 L6-104 Z" fill="#7890a4" stroke="#34465b" stroke-width="1.5"/>
+    <rect x="-10" y="-128" width="20" height="8" rx="2" fill="#34465b"/>
+    <path d="M-8-129 L-12-138 L-6-142 M8-129 L12-138 L6-142" fill="none" stroke="#34465b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle r="18" fill="#eaf1f6" stroke="#34465b" stroke-width="3"/>
+  <circle r="10" fill="#0e7490" stroke="#164e63" stroke-width="2"/>
+  <circle r="3" fill="#f0fdfa"/>
+</g>
+<circle cx="857.8" cy="254.82" r="5" fill="#0e7490" stroke="#ffffff" stroke-width="1.5"/>
+<path d="M 912 210 L 885 239 L 864.45 267.36" fill="none" stroke="#b45309" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="925" y="187" class="arcLabel" text-anchor="end" style="fill:#b45309">10°</text>
+<text x="925" y="201" class="small" text-anchor="end" style="fill:#b45309">remaining</text>
+<rect x="37" y="362" width="416" height="43" rx="9" fill="#e5f5f1"/>
+<text x="245" y="389" class="metric" text-anchor="middle" style="fill:#0f766e">Nearest limit: 90° margin</text>
+<rect x="507" y="362" width="416" height="43" rx="9" fill="#fff0dc"/>
+<text x="715" y="389" class="metric" text-anchor="middle" style="fill:#b45309">Nearest limit: 10° margin</text>
+</svg>
