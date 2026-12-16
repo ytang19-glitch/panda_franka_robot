@@ -11,11 +11,9 @@
 Suppose a hypothetical joint can rotate between −90° and +90°. These numbers are illustrative, not the FR3's actual joint limits.
 
 ```text
-Lower limit                    Upper limit
-  -90°            0°                +90°
-    |-------------●-------------------|   A: 90° margin
-    |-------------------------------●-|   B: 10° margin
-                                    80°
+-90°              0°               +90°
+|-----------------●-----------------|  A: 90° margin
+|---------------------------------●-|  B: 10° margin (q = 80°)
 ```
 
 | Joint angle | Distance to lower limit | Distance to upper limit | Joint margin |
