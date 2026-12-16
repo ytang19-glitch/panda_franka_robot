@@ -28,17 +28,17 @@ A large margin means more available joint-position range in both directions. A s
 
 For bounded joint $j$, with current angle $q_j$ and lower and upper limits $q_j^{\min},q_j^{\max}$:
 
-$
+$$
 d_j(q_j)=\min\left(q_j-q_j^{\min},\;q_j^{\max}-q_j\right).
-$
+$$
 
 All quantities are expressed in radians in the experiments. A positive margin denotes a joint inside its configured position limits; zero means it is at a limit; a negative margin indicates a violation.
 
 For a robot configuration $q$ with bounded joints, the **minimum joint margin** is
 
-$
+$$
 m(q)=\min_j d_j(q_j).
-$
+$$
 
 For FR3, this means checking all seven revolute joints and identifying the limiting joint. For a sampled trajectory, the minimum is taken across **both joints and waypoints**, not averaged. One near-limit joint at one waypoint can determine the whole-path margin.
 
